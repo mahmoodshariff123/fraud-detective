@@ -6,6 +6,9 @@
 
 **Can an AI agent tell a criminal from a customer who just looks unusual?**
 
+**[Live demo: fraud-detective-shariff.streamlit.app](https://fraud-detective-shariff.streamlit.app/)**
+(it replays saved runs, so it never calls the API; if it has been idle, click "wake up" and wait about a minute)
+
 Fraud Detective is a synthetic bank with planted account-takeover fraud, innocent customers
 who only *look* suspicious, and a hidden answer key. Two machine-learning detectors rank
 customers by how unusual they are. An LLM agent (Claude) then investigates the suspects like a

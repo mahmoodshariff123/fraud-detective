@@ -8,6 +8,7 @@ saved by agent.py (results/agent_run.json), so it costs nothing to host.
 """
 
 import json
+import os
 import sqlite3
 from pathlib import Path
 
@@ -38,10 +39,33 @@ DETECTOR_COLOURS = {
 
 st.set_page_config(page_title="Fraud Detective", page_icon="🔎", layout="wide")
 
-# On a fresh server (for example a cloud deployment) the bank isn't built yet: build it.
-if not DB_FILE.exists():
-    with st.spinner("Building the bank for the first time..."):
-        plant_fraud.build_bank(db_file=str(DB_FILE), answer_key_file=str(HERE / plant_fraud.ANSWER_KEY_FILE))
+def bank_is_complete():
+    """True if bank.db exists and every table has rows."""
+    try:
+        with sqlite3.connect(f"{DB_FILE.resolve().as_uri()}?mode=ro", uri=True) as db:
+            return all(db.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0] > 0
+                       for table in ("customers", "transactions", "logins"))
+    except sqlite3.Error:
+        return False
+
+
+@st.cache_resource(show_spinner="Building the bank for the first time...")
+def ensure_bank():
+    """On a fresh server (for example a cloud deployment) build the bank, exactly once.
+
+    st.cache_resource lets only one visitor run this while the others wait. The bank is
+    written to a temporary file and moved into place in one step, so no visitor can ever
+    read a half-built database (that once cached an empty customer list for everyone).
+    """
+    if not bank_is_complete():
+        building = DB_FILE.with_name("bank.building.db")
+        building.unlink(missing_ok=True)
+        plant_fraud.build_bank(db_file=str(building), answer_key_file=str(HERE / plant_fraud.ANSWER_KEY_FILE))
+        os.replace(building, DB_FILE)
+    return True
+
+
+ensure_bank()
 
 
 # ---------------------------------------------------------------------------

@@ -15,3 +15,6 @@ experiments/banks/
 
 # Private notes: interview practice and resume lines stay on this computer
 interview-notes.md
+
+# Temporary file while the web app builds the bank
+bank.building.db
