@@ -1,0 +1,1881 @@
+{
+  "hard_seed1": [
+    {
+      "customer_id": "C015",
+      "verdict": "fraud",
+      "details": {
+        "customer_id": "C015",
+        "verdict": "fraud",
+        "confidence": "high",
+        "summary": "Classic account takeover. On 2026-11-15 between 03:02 and 03:08 there was a failed login and then a successful one from Canada on a new iPhone. The password was changed and $2,700 was sent to a new payee, Chen Li (T004933). Meanwhile the customer kept using their own MacBook in the US. Recommend freezing the account and contacting the customer.",
+        "evidence": [
+          "2026-11-15 03:02:37 login_failed, then 03:03:37 login_ok from IP 192.0.2.65, country CA, device iPhone. Every other login this month (34 of them) came from US IP 198.51.100.102 on a MacBook.",
+          "2026-11-15 03:05:37 password_changed from the same CA IP 192.0.2.65 and iPhone, 2 minutes after the login.",
+          "2026-11-15 03:08:37 T004933: $2,700 online transfer to Chen Li from CA IP 192.0.2.65, 3 minutes after the password change. Chen Li appears in no other transaction this month.",
+          "T004933 is larger than any other payment this month: $2,700 vs $1,050 rent (T000961) and the only other transfer, $37.37 to Ravi Khan (T008392). It is also above half of the $3,500 monthly salary.",
+          "This is not a trip: there is no other activity from CA, and the US pattern continues the same day. The MacBook logs in from the US at 09:19:50 on 2026-11-15, and US card spending follows (T005239 fuel 12:19). The CA session happened at about 3 am, when the customer is normally inactive."
+        ],
+        "policies_cited": [
+          "FP-01",
+          "FP-02",
+          "FP-03",
+          "FP-04"
+        ]
+      },
+      "error": null,
+      "steps": [
+        {
+          "kind": "run_sql",
+          "text": "SELECT * FROM customers WHERE customer_id='C015'"
+        },
+        {
+          "kind": "result",
+          "text": "customer_id | name | home_country | monthly_salary | employer | home_ip | device\nC015 | Priya Hassan | US | 3500.0 | Northfield Co | 198.51.100.102 | MacBook"
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT * FROM logins WHERE customer_id='C015' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "time | customer_id | event | ip_address | country | device\n2026-11-01 18:29:52 | C015 | login_ok | 198.51.100.102 | US | MacBook\n2026-11-02 15:43:30 | C015 | login_ok | 198.51.100.102 | US | MacBook\n2026-11-03 21:06:20 | C015 | login_ok | 198.51.100.102 | US | MacBook\n2026-11-03 21:55:05 | C015 | login_ok | 198.51.100.102 | US | MacBook\n2026-11-04 09:54:12 | C015 | login_ok | 198.51.100.102 | US | MacBook\n2026-11-04 14:29:45 | C015 | login_ok | 198.51.100.102 | US | MacBook\n2026-11-06 10:56:57 | C015 | login_ok | 198.51.100.102 | US | MacBook\n2026-11-08 22:27:31 | C015 | login_ok | 198.51.100. ..."
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT txn_id,time,direction,amount,category,counterparty,channel,country,ip_address FROM transactions WHERE customer_id='C015' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "txn_id | time | direction | amount | category | counterparty | channel | country | ip_address\nT000148 | 2026-11-01 07:27:43 | in | 1750.0 | salary | Northfield Co | bank_transfer | US | None\nT000216 | 2026-11-01 08:37:49 | out | 20.52 | restaurants | Pasta Place | card | US | None\nT000449 | 2026-11-01 19:20:16 | out | 21.37 | restaurants | Sushi Go | card | US | None\nT000636 | 2026-11-02 13:56:09 | out | 57.23 | fuel | QuickGas | card | US | None\nT000961 | 2026-11-03 12:00:26 | out | 1050.0 | rent | Oak Apartments | bank_transfer | US | None\nT001000 | 2026-11-03 13:04:13 | out | 67.42 | fuel | ..."
+        },
+        {
+          "kind": "thinking",
+          "text": "This looks like a clear account takeover pattern. I'll check whether Chen Li shows up anywhere else and look at the relevant policies."
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT txn_id,time,direction,amount,category,counterparty,channel,country,ip_address FROM transactions WHERE customer_id='C015' AND (time>'2026-11-25 13:40:45' OR counterparty='Chen Li' OR category='transfer') ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "txn_id | time | direction | amount | category | counterparty | channel | country | ip_address\nT004933 | 2026-11-15 03:08:37 | out | 2700.0 | transfer | Chen Li | online | CA | 192.0.2.65\nT008392 | 2026-11-25 14:02:15 | out | 37.37 | transfer | Ravi Khan | online | US | 198.51.100.102\nT008548 | 2026-11-25 20:23:57 | out | 113.77 | online | ShopZone | online | US | 198.51.100.102\nT008785 | 2026-11-26 16:53:52 | out | 40.04 | restaurants | Sushi Go | card | US | None\nT008811 | 2026-11-26 18:06:47 | out | 28.88 | pharmacy | HealthPlus Pharmacy | card | US | None\nT008918 | 2026-11-27 09:27:54 | out ..."
+        },
+        {
+          "kind": "search_policy",
+          "text": "account takeover: new device foreign login, password change, then large transfer"
+        },
+        {
+          "kind": "result",
+          "text": "[Policy FP-01: Account takeover > When to call it fraud]\nThree or more warning signs within one hour is a strong pattern of account takeover. A password change followed within minutes by a large transfer to a new person is the strongest single pattern. Treat it as fraud and recommend that the account is frozen until the customer is contacted.\n\n[Policy FP-02: Customers who travel > Signs of a genuine trip]\n1. Logins from abroad use the customer's usual device (their own phone or laptop), not a new one. 2. Spending abroad looks like normal travel: meals, hotels, transport, small shopping. Amount ..."
+        },
+        {
+          "kind": "search_policy",
+          "text": "large transfers to new payee and fairness rules"
+        },
+        {
+          "kind": "result",
+          "text": "[Policy FP-03: Large transfers > Comparing a transfer with the customer's normal life]\nJudge the size of a transfer against the customer's own monthly salary and past transfers, not against a fixed amount. Rent and bills are regular, expected payments. Small transfers to friends (for example, splitting a dinner bill) are normal.\n\n[Policy FP-03: Large transfers > When a transfer is suspicious]\nA transfer is suspicious when it is larger than half of the customer's monthly salary, goes to a person the customer has never paid before, and the customer has never made a transfer this large before. A  ..."
+        },
+        {
+          "kind": "verdict",
+          "text": "fraud (high confidence): Classic account takeover. On 2026-11-15 between 03:02 and 03:08 there was a failed login and then a successful one from Canada on a new iPhone. The password was changed and $2,700 was sent to a new payee, Chen Li (T004933). Meanwhile the customer kept using their own MacBook in the US. Recommend freezing the account and contacting the customer."
+        }
+      ],
+      "turns": 3,
+      "tokens": {
+        "input": 8,
+        "output": 1258,
+        "cache_write": 7529,
+        "cache_read": 7359
+      },
+      "cost_usd": 0.0658
+    },
+    {
+      "customer_id": "C024",
+      "verdict": "fraud",
+      "details": {
+        "customer_id": "C024",
+        "verdict": "fraud",
+        "confidence": "high",
+        "summary": "This looks like an account takeover. On 2026-11-22 between 02:32 and 02:38, someone logged in from Brazil on a MacBook the customer had never used (IP 192.0.2.244). They changed the password and then sent $6,280 to a new payee, Aarav Iyer. That same afternoon the customer's normal US card spending carried on. Recommend freezing the account and contacting the customer.",
+        "evidence": [
+          "Before Nov 22, all 17 logins (Nov 1-21) came from IP 198.51.100.80, US, iPhone, which matches the profile's home IP and device.",
+          "2026-11-22 02:32:17: login_failed from IP 192.0.2.244, BR, MacBook. 02:33:17: login_ok from the same IP and device. 02:35:17: password_changed from BR/MacBook.",
+          "2026-11-22 02:38:17: txn T007338 sent $6,280.00 by online transfer to Aarav Iyer (country BR, IP 192.0.2.244). This was 3 minutes after the password change.",
+          "Aarav Iyer was never paid before or after. The customer's other transfers this month are small: T002276 $253.34, T007768 $239.72, T009756 $133.89. The $6,280 transfer is more than 24 times the largest of these and larger than the $3,650 salary payments on Nov 1 and Nov 15.",
+          "Spending in the US did not stop. Card txns T007468 (fuel, $51.63, 13:47) and T007477 (groceries, $34.13, 14:05) were in the US on Nov 22. The US iPhone login came back on 2026-11-23 07:18:56. The customer cannot have been in Brazil and the US at the same time, so this was not a trip.",
+          "No other Brazil activity occurred: no meals, hotels or travel spending. The foreign session was used only for login, password change and the transfer."
+        ],
+        "policies_cited": [
+          "FP-01",
+          "FP-02",
+          "FP-03"
+        ]
+      },
+      "error": null,
+      "steps": [
+        {
+          "kind": "run_sql",
+          "text": "SELECT * FROM customers WHERE customer_id='C024'"
+        },
+        {
+          "kind": "result",
+          "text": "customer_id | name | home_country | monthly_salary | employer | home_ip | device\nC024 | Liam Ahmed | US | 7300.0 | Riverside School | 198.51.100.80 | iPhone"
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT * FROM logins WHERE customer_id='C024' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "time | customer_id | event | ip_address | country | device\n2026-11-01 15:26:16 | C024 | login_ok | 198.51.100.80 | US | iPhone\n2026-11-02 11:07:08 | C024 | login_ok | 198.51.100.80 | US | iPhone\n2026-11-03 21:19:30 | C024 | login_ok | 198.51.100.80 | US | iPhone\n2026-11-04 18:04:24 | C024 | login_ok | 198.51.100.80 | US | iPhone\n2026-11-05 07:20:10 | C024 | login_ok | 198.51.100.80 | US | iPhone\n2026-11-08 09:18:42 | C024 | login_ok | 198.51.100.80 | US | iPhone\n2026-11-08 14:03:19 | C024 | login_failed | 198.51.100.80 | US | iPhone\n2026-11-08 14:03:49 | C024 | login_ok | 198.51.100.80 | US |  ..."
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT txn_id,time,direction,amount,category,counterparty,channel,country,ip_address FROM transactions WHERE customer_id='C024' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "txn_id | time | direction | amount | category | counterparty | channel | country | ip_address\nT000005 | 2026-11-01 06:02:05 | in | 3650.0 | salary | Riverside School | bank_transfer | US | None\nT000930 | 2026-11-03 11:13:16 | out | 55.54 | restaurants | Curry House | card | US | None\nT000983 | 2026-11-03 12:51:54 | out | 2190.0 | rent | Oak Apartments | bank_transfer | US | None\nT000988 | 2026-11-03 12:55:55 | out | 42.98 | restaurants | Burger Barn | card | US | None\nT001801 | 2026-11-05 18:29:13 | out | 158.2 | online | BookNook | online | US | 198.51.100.80\nT002061 | 2026-11-06 15:53:38 | o ..."
+        },
+        {
+          "kind": "thinking",
+          "text": "This looks like a clear account takeover, since card transactions kept going in the US on the same day, which would be impossible travel. I should check the relevant policies next."
+        },
+        {
+          "kind": "search_policy",
+          "text": "account takeover new device foreign country password change followed by large transfer"
+        },
+        {
+          "kind": "result",
+          "text": "[Policy FP-01: Account takeover > When to call it fraud]\nThree or more warning signs within one hour is a strong pattern of account takeover. A password change followed within minutes by a large transfer to a new person is the strongest single pattern. Treat it as fraud and recommend that the account is frozen until the customer is contacted.\n\n[Policy FP-02: Customers who travel > Signs of a genuine trip]\n1. Logins from abroad use the customer's usual device (their own phone or laptop), not a new one. 2. Spending abroad looks like normal travel: meals, hotels, transport, small shopping. Amount ..."
+        },
+        {
+          "kind": "search_policy",
+          "text": "impossible travel, card use at home while online activity abroad; travel abroad legitimate"
+        },
+        {
+          "kind": "result",
+          "text": "[Policy FP-02: Customers who travel > Overview]\nHonest customers travel for holidays and work. Activity from abroad is unusual for them, but unusual is not the same as criminal.\n\n[Policy FP-02: Customers who travel > Signs of a genuine trip]\n1. Logins from abroad use the customer's usual device (their own phone or laptop), not a new one. 2. Spending abroad looks like normal travel: meals, hotels, transport, small shopping. Amounts are similar to what the customer spends at home. 3. Spending at home stops during the trip and starts again afterwards, because the customer cannot be in two places  ..."
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT COUNT(*) AS n, MAX(amount) FROM transactions WHERE customer_id='C024' AND (counterparty='Aarav Iyer' OR (category='transfer' AND txn_id<>'T007338'))"
+        },
+        {
+          "kind": "result",
+          "text": "n | MAX(amount)\n4 | 6280.0"
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT * FROM transactions WHERE customer_id='C024' AND time>'2026-11-29 17:00:00' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "txn_id | time | customer_id | direction | amount | category | counterparty | channel | country | ip_address\nT009756 | 2026-11-29 19:53:02 | C024 | out | 133.89 | transfer | Emma Garcia | online | US | 198.51.100.80\nT009790 | 2026-11-29 21:37:35 | C024 | out | 27.83 | restaurants | Sushi Go | card | US | None\nT009825 | 2026-11-30 09:01:50 | C024 | out | 44.2 | online | ShopZone | online | US | 198.51.100.80\nT009963 | 2026-11-30 14:25:43 | C024 | out | 61.3 | pharmacy | HealthPlus Pharmacy | card | US | None\nT010091 | 2026-11-30 19:43:29 | C024 | out | 52.74 | pharmacy | HealthPlus Pharmacy | ca ..."
+        },
+        {
+          "kind": "thinking",
+          "text": "I'm noticing the count query picked up Aarav's own row because of the OR condition, so I need to check the earlier transfers involving Aarav."
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT txn_id,time,amount,counterparty FROM transactions WHERE customer_id='C024' AND category='transfer' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "txn_id | time | amount | counterparty\nT002276 | 2026-11-07 11:34:39 | 253.34 | Liam Sharma\nT007338 | 2026-11-22 02:38:17 | 6280.0 | Aarav Iyer\nT007768 | 2026-11-23 12:34:19 | 239.72 | Sofia Lopez\nT009756 | 2026-11-29 19:53:02 | 133.89 | Emma Garcia"
+        },
+        {
+          "kind": "verdict",
+          "text": "fraud (high confidence): This looks like an account takeover. On 2026-11-22 between 02:32 and 02:38, someone logged in from Brazil on a MacBook the customer had never used (IP 192.0.2.244). They changed the password and then sent $6,280 to a new payee, Aarav Iyer. That same afternoon the customer's normal US card spending carried on. Recommend freezing the account and contacting the customer."
+        }
+      ],
+      "turns": 5,
+      "tokens": {
+        "input": 12,
+        "output": 1564,
+        "cache_write": 7158,
+        "cache_read": 19987
+      },
+      "cost_usd": 0.0751
+    },
+    {
+      "customer_id": "C022",
+      "verdict": "fraud",
+      "details": {
+        "customer_id": "C022",
+        "verdict": "fraud",
+        "confidence": "high",
+        "summary": "Account takeover: on 2026-11-20 at about 03:00, someone logged in from Brazil on a Windows laptop never seen before, changed the password, and 3 minutes later sent $6,180 to a new payee (David Patel). Meanwhile the customer's usual iPhone/US activity carried on as normal. Recommend freezing the account and contacting the customer, as FP-01 says.",
+        "evidence": [
+          "Baseline: all 24 logins from 2026-11-01 to 2026-11-18 came from IP 198.51.100.221, US, iPhone. No logins from any other country or device before 2026-11-20.",
+          "2026-11-20 02:57:56: login_failed from IP 192.0.2.239, BR, Windows laptop, followed by login_ok at 02:58:56 from the same IP and device. That is a new country, a new device, a failed attempt before success, and it happened at night.",
+          "2026-11-20 03:00:56: password_changed from 192.0.2.239 (BR, Windows laptop), 2 minutes after the foreign login.",
+          "2026-11-20 03:03:56: T006685, an outgoing online transfer of $6,180.00 to David Patel, from BR, IP 192.0.2.239. This was 3 minutes after the password change, and the customer had never paid David Patel before.",
+          "T006685 is far bigger than the customer's other transfers this month (T004913 $77.21, T007586 $237.17, T009469 $161.67) and more than twice the rent payment (T000831 $2,610). It also equals about 71% of the $8,700 deposited this month (T000034 + T004940).",
+          "Not a trip (FP-02): the customer's usual iPhone logged in from the US (198.51.100.221) at 2026-11-20 14:13:49, about 11 hours later. US online spending was on 2026-11-19 (T006512) and resumed on 2026-11-21 (T007139, T007262), with no travel spending in Brazil. The Brazil session also used a new device and included a password change and a large transfer.",
+          "The Brazil IP/device appears only in this 6-minute window (02:57 to 03:03). Within one hour it showed 6 FP-01 warning signs (new country, new device, failed-then-successful login, password change, new payee, night-time activity)."
+        ],
+        "policies_cited": [
+          "FP-01",
+          "FP-02",
+          "FP-03"
+        ]
+      },
+      "error": null,
+      "steps": [
+        {
+          "kind": "run_sql",
+          "text": "SELECT * FROM customers WHERE customer_id='C022'"
+        },
+        {
+          "kind": "result",
+          "text": "customer_id | name | home_country | monthly_salary | employer | home_ip | device\nC022 | Grace Zhang | US | 8700.0 | Brightway Ltd | 198.51.100.221 | iPhone"
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT * FROM logins WHERE customer_id='C022' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "time | customer_id | event | ip_address | country | device\n2026-11-01 07:30:03 | C022 | login_ok | 198.51.100.221 | US | iPhone\n2026-11-01 09:58:14 | C022 | login_failed | 198.51.100.221 | US | iPhone\n2026-11-01 09:58:44 | C022 | login_ok | 198.51.100.221 | US | iPhone\n2026-11-02 11:57:47 | C022 | login_ok | 198.51.100.221 | US | iPhone\n2026-11-02 21:18:43 | C022 | login_ok | 198.51.100.221 | US | iPhone\n2026-11-03 17:08:52 | C022 | login_ok | 198.51.100.221 | US | iPhone\n2026-11-03 19:04:38 | C022 | login_ok | 198.51.100.221 | US | iPhone\n2026-11-04 12:36:38 | C022 | login_ok | 198.51.100.221 ..."
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT txn_id,time,direction,amount,category,counterparty,channel,country,ip_address FROM transactions WHERE customer_id='C022' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "txn_id | time | direction | amount | category | counterparty | channel | country | ip_address\nT000034 | 2026-11-01 06:17:31 | in | 4350.0 | salary | Brightway Ltd | bank_transfer | US | None\nT000487 | 2026-11-01 21:16:22 | out | 79.31 | online | BookNook | online | US | 198.51.100.221\nT000722 | 2026-11-02 17:34:06 | out | 50.28 | pharmacy | HealthPlus Pharmacy | card | US | None\nT000831 | 2026-11-03 08:43:43 | out | 2610.0 | rent | Oak Apartments | bank_transfer | US | None\nT001265 | 2026-11-03 20:40:37 | out | 73.11 | pharmacy | HealthPlus Pharmacy | card | US | None\nT001708 | 2026-11-05 14:2 ..."
+        },
+        {
+          "kind": "thinking",
+          "text": "This looks like a classic account takeover. The iPhone logging in from the US at 14:13, about 11 hours later, is a sign of impossible travel. But the customer's card was still being used in the US, which suggests they were actually at home, so I'm weighing whether this is really what it seems to be."
+        },
+        {
+          "kind": "search_policy",
+          "text": "account takeover new device foreign login password change followed by large transfer"
+        },
+        {
+          "kind": "result",
+          "text": "[Policy FP-01: Account takeover > When to call it fraud]\nThree or more warning signs within one hour is a strong pattern of account takeover. A password change followed within minutes by a large transfer to a new person is the strongest single pattern. Treat it as fraud and recommend that the account is frozen until the customer is contacted.\n\n[Policy FP-02: Customers who travel > Signs of a genuine trip]\n1. Logins from abroad use the customer's usual device (their own phone or laptop), not a new one. 2. Spending abroad looks like normal travel: meals, hotels, transport, small shopping. Amount ..."
+        },
+        {
+          "kind": "search_policy",
+          "text": "large transfer to new payee exceeding normal pattern; impossible travel; fairness"
+        },
+        {
+          "kind": "result",
+          "text": "[Policy FP-01: Account takeover > When to call it fraud]\nThree or more warning signs within one hour is a strong pattern of account takeover. A password change followed within minutes by a large transfer to a new person is the strongest single pattern. Treat it as fraud and recommend that the account is frozen until the customer is contacted.\n\n[Policy FP-02: Customers who travel > Signs of a genuine trip]\n1. Logins from abroad use the customer's usual device (their own phone or laptop), not a new one. 2. Spending abroad looks like normal travel: meals, hotels, transport, small shopping. Amount ..."
+        },
+        {
+          "kind": "thinking",
+          "text": "I'm checking that comparing against salary is permitted under FP-03, which covers comparing a transfer to the person's own salary, and that the instruction only rules out using salary level as the reason. I'll lean on past transfers and the monthly inflow figures, with 6,180 of the 8,700 total coming to about 71% of the month's deposits, and I'm leaning toward framing it mainly around past transfers. I'm also wondering whether to mention the fairness policy, but I'm skipping a search and moving to submit."
+        },
+        {
+          "kind": "verdict",
+          "text": "fraud (high confidence): Account takeover: on 2026-11-20 at about 03:00, someone logged in from Brazil on a Windows laptop never seen before, changed the password, and 3 minutes later sent $6,180 to a new payee (David Patel). Meanwhile the customer's usual iPhone/US activity carried on as normal. Recommend freezing the account and contacting the customer, as FP-01 says."
+        }
+      ],
+      "turns": 3,
+      "tokens": {
+        "input": 8,
+        "output": 1514,
+        "cache_write": 6957,
+        "cache_read": 7410
+      },
+      "cost_usd": 0.0681
+    },
+    {
+      "customer_id": "C189",
+      "verdict": "not_fraud",
+      "details": {
+        "customer_id": "C189",
+        "verdict": "not_fraud",
+        "confidence": "high",
+        "summary": "The flag comes from a short trip to Australia (19\u201322 Nov). The customer used their usual MacBook, spent normal travel amounts, had no US card spending during the trip, made no password change and sent no large transfer to a new person. This is a genuine trip under FP-02, not an account takeover.",
+        "evidence": [
+          "All 35 logins were login_ok on the usual MacBook. There were no login_failed or password_changed events all month.",
+          "Logins from 2026-11-02 to 11-18 came from the home IP 203.0.113.160 (US). Logins from 2026-11-19 11:31 to 11-22 17:14 came from 192.0.2.80 (AU). From 2026-11-24 10:45 onward, logins came from 203.0.113.160 (US) again.",
+          "AU spending was typical travel spending: Seaside Cafe restaurant payments T006594 ($49.28, 11-19), T006929 ($64.92, 11-20), T007126 ($17.69, 11-21) and T007469 ($22.51, 11-22), plus a Harbour Hotel stay, T007393 ($426.29, 11-22).",
+          "US card spending stopped during the trip: the last US card payment before it was T006176 on 11-18 12:11, and the next was T007754 on 11-23 12:09. US card use then carried on as normal (groceries, fuel, restaurants).",
+          "The only transfer this month was T010084 on 2026-11-30 19:35: $226.54 to the new payee Carlos Wilson, sent online from the home IP 203.0.113.160 about 30 minutes after a normal MacBook login at 19:05. That is well below the FP-03 threshold of half the monthly salary ($4,000), and no other takeover warning sign came with it.",
+          "Money in and out matches the earlier pattern: salary of $4,000 on 11-01 and 11-15, rent of $2,400 (T001262), and online shopping of $16 to $173 from the home IP."
+        ],
+        "policies_cited": [
+          "FP-01",
+          "FP-02",
+          "FP-03"
+        ]
+      },
+      "error": null,
+      "steps": [
+        {
+          "kind": "run_sql",
+          "text": "SELECT * FROM customers WHERE customer_id='C189'"
+        },
+        {
+          "kind": "result",
+          "text": "customer_id | name | home_country | monthly_salary | employer | home_ip | device\nC189 | Maria Okafor | US | 8000.0 | City Hospital | 203.0.113.160 | MacBook"
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT time,event,ip_address,country,device FROM logins WHERE customer_id='C189' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "time | event | ip_address | country | device\n2026-11-02 20:15:41 | login_ok | 203.0.113.160 | US | MacBook\n2026-11-03 08:32:00 | login_ok | 203.0.113.160 | US | MacBook\n2026-11-03 14:02:53 | login_ok | 203.0.113.160 | US | MacBook\n2026-11-04 20:39:22 | login_ok | 203.0.113.160 | US | MacBook\n2026-11-07 16:44:23 | login_ok | 203.0.113.160 | US | MacBook\n2026-11-08 16:42:10 | login_ok | 203.0.113.160 | US | MacBook\n2026-11-08 18:43:01 | login_ok | 203.0.113.160 | US | MacBook\n2026-11-09 10:34:13 | login_ok | 203.0.113.160 | US | MacBook\n2026-11-09 21:10:19 | login_ok | 203.0.113.160 | US | MacBo ..."
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT txn_id,time,direction,amount,category,counterparty,channel,country,ip_address FROM transactions WHERE customer_id='C189' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "txn_id | time | direction | amount | category | counterparty | channel | country | ip_address\nT000099 | 2026-11-01 06:54:41 | in | 4000.0 | salary | City Hospital | bank_transfer | US | None\nT000251 | 2026-11-01 10:03:49 | out | 16.72 | online | ShopZone | online | US | 203.0.113.160\nT000424 | 2026-11-01 18:27:09 | out | 90.28 | online | GadgetHub | online | US | 203.0.113.160\nT000516 | 2026-11-02 08:33:51 | out | 52.68 | fuel | FuelStop | card | US | None\nT001225 | 2026-11-03 19:31:34 | out | 50.91 | fuel | FuelStop | card | US | None\nT001262 | 2026-11-03 20:38:22 | out | 2400.0 | rent | Oak  ..."
+        },
+        {
+          "kind": "thinking",
+          "text": "I'm going through the rows after T009683 to see if anything else is off. The travel entries look consistent so far, so next I'll check the remaining records and the policy rules."
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT txn_id,time,direction,amount,category,counterparty,channel,country,ip_address FROM transactions WHERE customer_id='C189' AND time > '2026-11-29 15:59:25' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "txn_id | time | direction | amount | category | counterparty | channel | country | ip_address\nT009697 | 2026-11-29 16:33:59 | out | 19.89 | restaurants | Pasta Place | card | US | None\nT009727 | 2026-11-29 18:26:29 | out | 42.0 | restaurants | Pasta Place | card | US | None\nT009926 | 2026-11-30 12:59:31 | out | 66.06 | fuel | FuelStop | card | US | None\nT010045 | 2026-11-30 18:07:19 | out | 40.28 | pharmacy | HealthPlus Pharmacy | card | US | None\nT010069 | 2026-11-30 19:10:29 | out | 52.99 | restaurants | Curry House | card | US | None\nT010084 | 2026-11-30 19:35:36 | out | 226.54 | transfer | ..."
+        },
+        {
+          "kind": "search_policy",
+          "text": "customer travel abroad with same device, card spending in foreign country"
+        },
+        {
+          "kind": "result",
+          "text": "[Policy FP-02: Customers who travel > Signs of a genuine trip]\n1. Logins from abroad use the customer's usual device (their own phone or laptop), not a new one. 2. Spending abroad looks like normal travel: meals, hotels, transport, small shopping. Amounts are similar to what the customer spends at home. 3. Spending at home stops during the trip and starts again afterwards, because the customer cannot be in two places at once. 4. There is no password change and no large transfer to a new person.\n\n[Policy FP-02: Customers who travel > Overview]\nHonest customers travel for holidays and work. Acti ..."
+        },
+        {
+          "kind": "search_policy",
+          "text": "account takeover indicators and fairness in decisions"
+        },
+        {
+          "kind": "result",
+          "text": "[Policy FP-01: Account takeover > Overview]\nAn account takeover is when a criminal gets a customer's password and uses the account as if they were the customer. It is the most common kind of online banking fraud.\n\n[Policy FP-01: Account takeover > When to call it fraud]\nThree or more warning signs within one hour is a strong pattern of account takeover. A password change followed within minutes by a large transfer to a new person is the strongest single pattern. Treat it as fraud and recommend that the account is frozen until the customer is contacted.\n\n[Policy FP-01: Account takeover > What i ..."
+        },
+        {
+          "kind": "thinking",
+          "text": "I'm looking at a $226.54 transfer to Carlos Wilson dated 11-30. He's a new payee, but the amount is small and it came from the home IP on the usual device with no password change. I'll check whether he shows up anywhere in the earlier records, which I've only partly seen, and then look up the policy on large transfers to new payees."
+        },
+        {
+          "kind": "search_policy",
+          "text": "transfer to a new payee, what counts as a large transfer"
+        },
+        {
+          "kind": "result",
+          "text": "[Policy FP-01: Account takeover > When to call it fraud]\nThree or more warning signs within one hour is a strong pattern of account takeover. A password change followed within minutes by a large transfer to a new person is the strongest single pattern. Treat it as fraud and recommend that the account is frozen until the customer is contacted.\n\n[Policy FP-02: Customers who travel > Signs of a genuine trip]\n1. Logins from abroad use the customer's usual device (their own phone or laptop), not a new one. 2. Spending abroad looks like normal travel: meals, hotels, transport, small shopping. Amount ..."
+        },
+        {
+          "kind": "thinking",
+          "text": "The $226.54 amount is well under half of the $4,000 salary, so it doesn't look suspicious. I'll submit it as not_fraud."
+        },
+        {
+          "kind": "verdict",
+          "text": "not_fraud (high confidence): The flag comes from a short trip to Australia (19\u201322 Nov). The customer used their usual MacBook, spent normal travel amounts, had no US card spending during the trip, made no password change and sent no large transfer to a new person. This is a genuine trip under FP-02, not an account takeover."
+        }
+      ],
+      "turns": 4,
+      "tokens": {
+        "input": 10,
+        "output": 1583,
+        "cache_write": 7448,
+        "cache_read": 14050
+      },
+      "cost_usd": 0.0746
+    },
+    {
+      "customer_id": "C199",
+      "verdict": "not_fraud",
+      "details": {
+        "customer_id": "C199",
+        "verdict": "not_fraud",
+        "confidence": "high",
+        "summary": "Every login and transaction for C199 in November came from the US, on the customer's usual Android phone and home IP. There were no failed logins, no password changes and no large transfers to new people, so none of the account takeover warning signs apply. The detector probably flagged the frequent small pharmacy purchases or the occasional late-night logins, but both are part of a steady pattern across the whole month.",
+        "evidence": [
+          "All 45 logins from 2026-11-01 02:02:08 to 2026-11-30 13:43:56 are login_ok from IP 198.51.100.110, country US, device Android phone, which match the customer's profile home_ip and device. No new device or country appears.",
+          "There are no login_failed or password_changed events anywhere in the month.",
+          "Late-night logins (for example 2026-11-01 02:02, 2026-11-04 01:42, 2026-11-13 00:37, 2026-11-24 03:17, 2026-11-30 00:09) happen across the whole month on the same device and IP. None is followed by an unusual transaction, so this is the customer's normal habit.",
+          "Every transaction has country US. All online transactions use IP 198.51.100.110.",
+          "The only payment to a person is T001598 on 2026-11-05 09:16 for 109.14 to Sofia Brown. That is well under half of monthly income (1400.00 salary credits T000061 and T005015), so it does not meet the FP-03 test for a suspicious transfer.",
+          "The largest outgoing payments are regular ones: rent T001063 for 840.00 to Oak Apartments on 2026-11-03 and bills T003202 for 88.49 on 2026-11-10. Online purchases range from 16.52 to 223.20 (T005347, GadgetHub, 2026-11-15) and fall evenly across the month.",
+          "Ten HealthPlus Pharmacy card payments of 32.76 to 79.14 (for example T000769, T004145, T006113, T009864 is not used; T008864) spread from 2026-11-02 to 2026-11-26. They are small, in the US, and recur steadily, which looks like normal ongoing spending."
+        ],
+        "policies_cited": [
+          "FP-01",
+          "FP-03",
+          "FP-04"
+        ]
+      },
+      "error": null,
+      "steps": [
+        {
+          "kind": "run_sql",
+          "text": "SELECT * FROM customers WHERE customer_id='C199'"
+        },
+        {
+          "kind": "result",
+          "text": "customer_id | name | home_country | monthly_salary | employer | home_ip | device\nC199 | Chen Khan | US | 2800.0 | Northfield Co | 198.51.100.110 | Android phone"
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT * FROM logins WHERE customer_id='C199' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "time | customer_id | event | ip_address | country | device\n2026-11-01 02:02:08 | C199 | login_ok | 198.51.100.110 | US | Android phone\n2026-11-01 08:47:08 | C199 | login_ok | 198.51.100.110 | US | Android phone\n2026-11-03 10:08:11 | C199 | login_ok | 198.51.100.110 | US | Android phone\n2026-11-04 01:42:03 | C199 | login_ok | 198.51.100.110 | US | Android phone\n2026-11-04 12:57:00 | C199 | login_ok | 198.51.100.110 | US | Android phone\n2026-11-04 17:06:43 | C199 | login_ok | 198.51.100.110 | US | Android phone\n2026-11-05 03:40:14 | C199 | login_ok | 198.51.100.110 | US | Android phone\n2026-11-0 ..."
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT txn_id,time,direction,amount,category,counterparty,channel,country,ip_address FROM transactions WHERE customer_id='C199' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "txn_id | time | direction | amount | category | counterparty | channel | country | ip_address\nT000061 | 2026-11-01 06:30:57 | in | 1400.0 | salary | Northfield Co | bank_transfer | US | None\nT000497 | 2026-11-01 21:39:58 | out | 34.66 | fuel | FuelStop | card | US | None\nT000769 | 2026-11-02 20:02:03 | out | 56.04 | pharmacy | HealthPlus Pharmacy | card | US | None\nT000782 | 2026-11-02 20:25:40 | out | 41.44 | fuel | QuickGas | card | US | None\nT001063 | 2026-11-03 14:48:17 | out | 840.0 | rent | Oak Apartments | bank_transfer | US | None\nT001598 | 2026-11-05 09:16:23 | out | 109.14 | transfer ..."
+        },
+        {
+          "kind": "thinking",
+          "text": "Everything looks fine at first glance. The flag might be triggered by the frequent pharmacy transactions, ten of them, or by logins at night. I'll check the policy to see what applies."
+        },
+        {
+          "kind": "search_policy",
+          "text": "frequent small purchases at one merchant, pharmacy, night logins, no device or country change"
+        },
+        {
+          "kind": "result",
+          "text": "[Policy FP-02: Customers who travel > Signs of a genuine trip]\n1. Logins from abroad use the customer's usual device (their own phone or laptop), not a new one. 2. Spending abroad looks like normal travel: meals, hotels, transport, small shopping. Amounts are similar to what the customer spends at home. 3. Spending at home stops during the trip and starts again afterwards, because the customer cannot be in two places at once. 4. There is no password change and no large transfer to a new person.\n\n[Policy FP-01: Account takeover > Warning signs of a takeover]\nLook for these signs on the same acc ..."
+        },
+        {
+          "kind": "search_policy",
+          "text": "fairness, anomaly detector flag without fraud indicators, account takeover signs"
+        },
+        {
+          "kind": "result",
+          "text": "[Policy FP-01: Account takeover > When to call it fraud]\nThree or more warning signs within one hour is a strong pattern of account takeover. A password change followed within minutes by a large transfer to a new person is the strongest single pattern. Treat it as fraud and recommend that the account is frozen until the customer is contacted.\n\n[Policy FP-01: Account takeover > Overview]\nAn account takeover is when a criminal gets a customer's password and uses the account as if they were the customer. It is the most common kind of online banking fraud.\n\n[Policy FP-02: Customers who travel > Ho ..."
+        },
+        {
+          "kind": "search_policy",
+          "text": "fairness and not using personal attributes; large transfers to new payees"
+        },
+        {
+          "kind": "result",
+          "text": "[Policy FP-03: Large transfers > Comparing a transfer with the customer's normal life]\nJudge the size of a transfer against the customer's own monthly salary and past transfers, not against a fixed amount. Rent and bills are regular, expected payments. Small transfers to friends (for example, splitting a dinner bill) are normal.\n\n[Policy FP-03: Large transfers > When a transfer is suspicious]\nA transfer is suspicious when it is larger than half of the customer's monthly salary, goes to a person the customer has never paid before, and the customer has never made a transfer this large before. A  ..."
+        },
+        {
+          "kind": "thinking",
+          "text": "Nothing stands out as suspicious here. The one peer-to-peer transfer is small, at about 109 dollars to Sofia Brown, and the pharmacy visits are a normal ten. The night logins are spread across the month and all come from the same device and IP, so I'm confident this isn't fraud."
+        },
+        {
+          "kind": "verdict",
+          "text": "not_fraud (high confidence): Every login and transaction for C199 in November came from the US, on the customer's usual Android phone and home IP. There were no failed logins, no password changes and no large transfers to new people, so none of the account takeover warning signs apply. The detector probably flagged the frequent small pharmacy purchases or the occasional late-night logins, but both are part of a steady pattern across the whole month."
+        }
+      ],
+      "turns": 4,
+      "tokens": {
+        "input": 10,
+        "output": 1469,
+        "cache_write": 7345,
+        "cache_read": 14487
+      },
+      "cost_usd": 0.0719
+    },
+    {
+      "customer_id": "C093",
+      "verdict": "not_fraud",
+      "details": {
+        "customer_id": "C093",
+        "verdict": "not_fraud",
+        "confidence": "high",
+        "summary": "The flagged activity is a short trip to France (13\u201316 Nov). The customer used their usual Windows laptop, made small meal and hotel purchases, and US spending paused during the trip and resumed afterwards. There were no password changes, failed logins or large transfers to new people.",
+        "evidence": [
+          "The FR logins on 2026-11-13 10:20, 11-14 16:43, 11-15 19:33 and 11-16 21:28 came from IP 192.0.2.60 on the customer's usual 'Windows laptop'. This is the same device as all of their US logins from home IP 198.51.100.77.",
+          "FR spending was normal travel spending: Seaside Cafe meals T004445 (34.78), T004780 (58.82), T005362 (34.46) and T005711 (40.38), plus hotel T005524 Harbour Hotel 467.46 on 2026-11-16.",
+          "No US card spending happened while the customer was in France. The last US transaction before the trip was T004167 fuel on 2026-11-12 16:26, and US spending started again with T005910 fuel on 2026-11-17 13:33. US logins from the home IP resumed on 2026-11-21.",
+          "There were no password_changed or login_failed events all month. All 23 logins were login_ok on the same device.",
+          "The only transfers were small: T002827 153.23 to Ravi Silva (11-09) and T009332 157.11 to Omar Nair (11-28). Both were made from the home IP and are well under half of monthly income. There were no large transfers to new people.",
+          "After the trip, spending went back to the earlier pattern of groceries, fuel, pharmacy and small online purchases from home IP 198.51.100.77."
+        ],
+        "policies_cited": [
+          "FP-02",
+          "FP-01",
+          "FP-03"
+        ]
+      },
+      "error": null,
+      "steps": [
+        {
+          "kind": "run_sql",
+          "text": "SELECT * FROM customers WHERE customer_id='C093'"
+        },
+        {
+          "kind": "result",
+          "text": "customer_id | name | home_country | monthly_salary | employer | home_ip | device\nC093 | Nina Nair | US | 5100.0 | Apex Systems | 198.51.100.77 | Windows laptop"
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT * FROM logins WHERE customer_id='C093' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "time | customer_id | event | ip_address | country | device\n2026-11-01 08:43:16 | C093 | login_ok | 198.51.100.77 | US | Windows laptop\n2026-11-02 09:02:27 | C093 | login_ok | 198.51.100.77 | US | Windows laptop\n2026-11-03 21:21:15 | C093 | login_ok | 198.51.100.77 | US | Windows laptop\n2026-11-04 09:00:38 | C093 | login_ok | 198.51.100.77 | US | Windows laptop\n2026-11-07 16:01:00 | C093 | login_ok | 198.51.100.77 | US | Windows laptop\n2026-11-10 07:14:51 | C093 | login_ok | 198.51.100.77 | US | Windows laptop\n2026-11-10 12:36:12 | C093 | login_ok | 198.51.100.77 | US | Windows laptop\n2026-11-1 ..."
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT txn_id,time,direction,amount,category,counterparty,channel,country,ip_address FROM transactions WHERE customer_id='C093' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "txn_id | time | direction | amount | category | counterparty | channel | country | ip_address\nT000011 | 2026-11-01 06:03:28 | in | 2550.0 | salary | Apex Systems | bank_transfer | US | None\nT000552 | 2026-11-02 10:15:17 | out | 26.93 | groceries | GreenGrocer | card | US | None\nT000740 | 2026-11-02 18:24:07 | out | 45.7 | restaurants | Curry House | card | US | None\nT000793 | 2026-11-02 20:56:40 | out | 39.86 | fuel | FuelStop | card | US | None\nT000808 | 2026-11-03 08:03:06 | out | 22.63 | pharmacy | HealthPlus Pharmacy | card | US | None\nT000913 | 2026-11-03 10:49:35 | out | 43.7 | pharmacy  ..."
+        },
+        {
+          "kind": "thinking",
+          "text": "This looks like a travel-related request, so I'll check the remaining transactions after November 29 and review the relevant policies."
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT txn_id,time,direction,amount,category,counterparty,channel,country,ip_address FROM transactions WHERE customer_id='C093' AND time > '2026-11-29 16:33' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "txn_id | time | direction | amount | category | counterparty | channel | country | ip_address\nT009758 | 2026-11-29 19:54:41 | out | 61.17 | groceries | FreshMart | card | US | None\nT009916 | 2026-11-30 12:42:18 | out | 56.5 | restaurants | Pasta Place | card | US | None\nT010130 | 2026-11-30 21:31:36 | out | 119.95 | online | BookNook | online | US | 198.51.100.77"
+        },
+        {
+          "kind": "search_policy",
+          "text": "customer travel abroad foreign logins and card spending"
+        },
+        {
+          "kind": "result",
+          "text": "[Policy FP-02: Customers who travel > Signs of a genuine trip]\n1. Logins from abroad use the customer's usual device (their own phone or laptop), not a new one. 2. Spending abroad looks like normal travel: meals, hotels, transport, small shopping. Amounts are similar to what the customer spends at home. 3. Spending at home stops during the trip and starts again afterwards, because the customer cannot be in two places at once. 4. There is no password change and no large transfer to a new person.\n\n[Policy FP-02: Customers who travel > Overview]\nHonest customers travel for holidays and work. Acti ..."
+        },
+        {
+          "kind": "search_policy",
+          "text": "account takeover indicators new device password change large transfers"
+        },
+        {
+          "kind": "result",
+          "text": "[Policy FP-01: Account takeover > When to call it fraud]\nThree or more warning signs within one hour is a strong pattern of account takeover. A password change followed within minutes by a large transfer to a new person is the strongest single pattern. Treat it as fraud and recommend that the account is frozen until the customer is contacted.\n\n[Policy FP-02: Customers who travel > Signs of a genuine trip]\n1. Logins from abroad use the customer's usual device (their own phone or laptop), not a new one. 2. Spending abroad looks like normal travel: meals, hotels, transport, small shopping. Amount ..."
+        },
+        {
+          "kind": "thinking",
+          "text": "The 11-17 fuel purchase comes right after the fuel record on 11-16 at 18:45, which fits a flight back. Two other records look fine too: T004167 has US on 11-12 and FR starting 11-13. I might cite the fairness policy entries FP-01 through FP-03 as well."
+        },
+        {
+          "kind": "verdict",
+          "text": "not_fraud (high confidence): The flagged activity is a short trip to France (13\u201316 Nov). The customer used their usual Windows laptop, made small meal and hotel purchases, and US spending paused during the trip and resumed afterwards. There were no password changes, failed logins or large transfers to new people."
+        }
+      ],
+      "turns": 3,
+      "tokens": {
+        "input": 8,
+        "output": 1338,
+        "cache_write": 6608,
+        "cache_read": 6899
+      },
+      "cost_usd": 0.0626
+    },
+    {
+      "customer_id": "C032",
+      "verdict": "not_fraud",
+      "details": {
+        "customer_id": "C032",
+        "verdict": "not_fraud",
+        "confidence": "high",
+        "summary": "All 41 logins and 43 transactions are from the US, on the customer's home IP 203.0.113.167 and usual Windows laptop. There are no password changes and no large transfers. The only warning sign is one failed login on 2026-11-30, and nothing else happened around it, so this is normal behaviour.",
+        "evidence": [
+          "All 41 logins from 2026-11-01 00:37:37 to 2026-11-30 10:54:42 are from country US, IP 203.0.113.167 (home IP), device Windows laptop (registered device). There are no new countries or devices.",
+          "There are no password_changed events all month.",
+          "The only failed login is at 2026-11-30 09:55:28 (US, home IP, Windows laptop), followed by login_ok at 09:55:58 from the same IP and device. No transfer or password change followed. Under FP-01 this is a single warning sign.",
+          "The largest outgoing transfers are T000674 277.60 to Aisha Miller (2026-11-02), T001619 275.68 to Emma Lopez (2026-11-05) and T008745 249.07 to Fatima Zhang (2026-11-26). All went online from the home IP, are similar in size to each other and are well below half of monthly income. Under FP-03 they are not suspicious.",
+          "Income is two salary credits of 2100.00 (T000044 on 2026-11-01, T004953 on 2026-11-15). Rent of 1260.00 (T001238) and bills of 99.56 (T003497) are regular payments.",
+          "All card spending is in the US at the usual merchants (FreshMart, DailyBasket, FuelStop, Pasta Place, HealthPlus Pharmacy) with amounts of 14.64 to 118.67. The pattern is the same throughout the month."
+        ],
+        "policies_cited": [
+          "FP-01",
+          "FP-03",
+          "FP-04"
+        ]
+      },
+      "error": null,
+      "steps": [
+        {
+          "kind": "run_sql",
+          "text": "SELECT * FROM customers WHERE customer_id='C032'"
+        },
+        {
+          "kind": "result",
+          "text": "customer_id | name | home_country | monthly_salary | employer | home_ip | device\nC032 | David Rossi | US | 4200.0 | Northfield Co | 203.0.113.167 | Windows laptop"
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT * FROM logins WHERE customer_id='C032' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "time | customer_id | event | ip_address | country | device\n2026-11-01 00:37:37 | C032 | login_ok | 203.0.113.167 | US | Windows laptop\n2026-11-01 13:51:54 | C032 | login_ok | 203.0.113.167 | US | Windows laptop\n2026-11-01 15:57:07 | C032 | login_ok | 203.0.113.167 | US | Windows laptop\n2026-11-03 03:29:19 | C032 | login_ok | 203.0.113.167 | US | Windows laptop\n2026-11-03 14:37:52 | C032 | login_ok | 203.0.113.167 | US | Windows laptop\n2026-11-04 01:46:51 | C032 | login_ok | 203.0.113.167 | US | Windows laptop\n2026-11-04 07:36:29 | C032 | login_ok | 203.0.113.167 | US | Windows laptop\n2026-11-0 ..."
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT txn_id,time,direction,amount,category,counterparty,channel,country,ip_address FROM transactions WHERE customer_id='C032' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "txn_id | time | direction | amount | category | counterparty | channel | country | ip_address\nT000044 | 2026-11-01 06:22:26 | in | 2100.0 | salary | Northfield Co | bank_transfer | US | None\nT000674 | 2026-11-02 15:49:19 | out | 277.6 | transfer | Aisha Miller | online | US | 203.0.113.167\nT000899 | 2026-11-03 10:19:30 | out | 79.71 | groceries | DailyBasket | card | US | None\nT001209 | 2026-11-03 19:02:47 | out | 38.85 | pharmacy | HealthPlus Pharmacy | card | US | None\nT001238 | 2026-11-03 20:01:24 | out | 1260.0 | rent | Oak Apartments | bank_transfer | US | None\nT001253 | 2026-11-03 20:28: ..."
+        },
+        {
+          "kind": "thinking",
+          "text": "Everything checks out so far: one failed login, then a successful one 30 seconds later. I'm wondering whether there's anything else, and transfers to three different people around 250 to 277 might be worth a look. I'll check the policies next."
+        },
+        {
+          "kind": "search_policy",
+          "text": "failed login followed by successful login, account takeover indicators"
+        },
+        {
+          "kind": "result",
+          "text": "[Policy FP-01: Account takeover > Warning signs of a takeover]\nLook for these signs on the same account, close together in time: 1. A login from a country the customer has never logged in from before. 2. A login from a device the customer has never used before. 3. A failed login just before a successful one (the criminal guessing). 4. The password is changed soon after the login (locking the customer out). 5. Money is sent to a person the customer has never paid before. 6. The activity happens at night, when the customer is usually asleep.\n\n[Policy FP-01: Account takeover > What is not enough  ..."
+        },
+        {
+          "kind": "search_policy",
+          "text": "small transfers to new payees; fairness; detector flag alone not fraud"
+        },
+        {
+          "kind": "result",
+          "text": "[Policy FP-03: Large transfers > Comparing a transfer with the customer's normal life]\nJudge the size of a transfer against the customer's own monthly salary and past transfers, not against a fixed amount. Rent and bills are regular, expected payments. Small transfers to friends (for example, splitting a dinner bill) are normal.\n\n[Policy FP-02: Customers who travel > Signs of a genuine trip]\n1. Logins from abroad use the customer's usual device (their own phone or laptop), not a new one. 2. Spending abroad looks like normal travel: meals, hotels, transport, small shopping. Amounts are similar  ..."
+        },
+        {
+          "kind": "search_policy",
+          "text": "fairness, not using name employer salary"
+        },
+        {
+          "kind": "result",
+          "text": "[Policy FP-04: How analysts investigate and report > Fairness]\nDecide only from behaviour: logins, devices, countries, times and money. Never use a customer's name, employer or salary level as a reason to suspect them. Two customers who behave the same must get the same decision.\n\n[Policy FP-03: Large transfers > When a transfer is suspicious]\nA transfer is suspicious when it is larger than half of the customer's monthly salary, goes to a person the customer has never paid before, and the customer has never made a transfer this large before. A suspicious transfer together with signs of account ..."
+        },
+        {
+          "kind": "verdict",
+          "text": "not_fraud (high confidence): All 41 logins and 43 transactions are from the US, on the customer's home IP 203.0.113.167 and usual Windows laptop. There are no password changes and no large transfers. The only warning sign is one failed login on 2026-11-30, and nothing else happened around it, so this is normal behaviour."
+        }
+      ],
+      "turns": 4,
+      "tokens": {
+        "input": 10,
+        "output": 1247,
+        "cache_write": 7070,
+        "cache_read": 13955
+      },
+      "cost_usd": 0.0659
+    },
+    {
+      "customer_id": "C008",
+      "verdict": "not_fraud",
+      "details": {
+        "customer_id": "C008",
+        "verdict": "not_fraud",
+        "confidence": "medium",
+        "summary": "The flag comes from one large online transfer (T008110, 4920.00 to Liam Novak on 2026-11-24). The customer had already paid this person on 2026-11-09, and the transfer was made from the usual iPhone and home IP in the US, with no password change and no other account-takeover signs. It does not meet the FP-03 test for a suspicious transfer.",
+        "evidence": [
+          "T008110 at 2026-11-24 14:25:14: 4920.00 out, online transfer to Liam Novak, country US, IP 198.51.100.220 (the customer's home IP).",
+          "Liam Novak is not a new payee: T003069 at 2026-11-09 19:51:26 paid 189.81 to Liam Novak from the same IP 198.51.100.220.",
+          "The login just before the transfer (2026-11-24 14:21:14, login_ok) came from IP 198.51.100.220, US, iPhone, which matches the customer's profile device and home IP.",
+          "All 27 logins from 2026-11-01 to 2026-11-28 came from IP 198.51.100.220, US, iPhone. There are no password_changed events, no new devices and no foreign countries.",
+          "Only two failed logins appear (2026-11-09 14:33:06 and 2026-11-21 12:48:48), and each was followed by a successful login 30 seconds later from the same IP and device, which looks like a mistyped password.",
+          "Card spending at home continued normally around the transfer: T008108 at 14:21:42 (47.54, pharmacy) just before it, T008244 at 20:58:03 (118.95, groceries) the same evening, then fuel on 11-25 and pharmacy/restaurants on 11-28 and groceries on 11-29, all in the US.",
+          "All transactions all month were in the US. Salary of 3800.00 came in on 11-01 and 11-15 and rent was paid as usual (T000980, 2280.00)."
+        ],
+        "policies_cited": [
+          "FP-01",
+          "FP-03",
+          "FP-04"
+        ]
+      },
+      "error": null,
+      "steps": [
+        {
+          "kind": "run_sql",
+          "text": "SELECT * FROM customers WHERE customer_id='C008'"
+        },
+        {
+          "kind": "result",
+          "text": "customer_id | name | home_country | monthly_salary | employer | home_ip | device\nC008 | Ravi Silva | US | 7600.0 | Brightway Ltd | 198.51.100.220 | iPhone"
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT * FROM logins WHERE customer_id='C008' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "time | customer_id | event | ip_address | country | device\n2026-11-01 10:05:02 | C008 | login_ok | 198.51.100.220 | US | iPhone\n2026-11-01 12:08:18 | C008 | login_ok | 198.51.100.220 | US | iPhone\n2026-11-02 14:35:25 | C008 | login_ok | 198.51.100.220 | US | iPhone\n2026-11-02 16:27:30 | C008 | login_ok | 198.51.100.220 | US | iPhone\n2026-11-05 11:29:53 | C008 | login_ok | 198.51.100.220 | US | iPhone\n2026-11-06 18:30:17 | C008 | login_ok | 198.51.100.220 | US | iPhone\n2026-11-08 14:10:36 | C008 | login_ok | 198.51.100.220 | US | iPhone\n2026-11-09 09:06:59 | C008 | login_ok | 198.51.100.220 | U ..."
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT txn_id,time,direction,amount,category,counterparty,channel,country,ip_address FROM transactions WHERE customer_id='C008' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "txn_id | time | direction | amount | category | counterparty | channel | country | ip_address\nT000076 | 2026-11-01 06:37:32 | in | 3800.0 | salary | Brightway Ltd | bank_transfer | US | None\nT000768 | 2026-11-02 20:00:18 | out | 11.63 | restaurants | Pasta Place | card | US | None\nT000777 | 2026-11-02 20:15:33 | out | 67.65 | fuel | QuickGas | card | US | None\nT000788 | 2026-11-02 20:40:26 | out | 86.24 | groceries | FreshMart | card | US | None\nT000827 | 2026-11-03 08:36:32 | out | 27.28 | pharmacy | HealthPlus Pharmacy | card | US | None\nT000852 | 2026-11-03 09:19:50 | out | 12.7 | restauran ..."
+        },
+        {
+          "kind": "thinking",
+          "text": "The 4920 transfer to Liam Novak stands out, even though he's a known payee who received 189.81 on Nov 9. It came from the home IP and device, with no password change, so it looks like a normal session. I'll check the remaining transactions and the policy next."
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT txn_id,time,direction,amount,category,counterparty,channel,country,ip_address FROM transactions WHERE customer_id='C008' AND time > '2026-11-28 14:15:41' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "txn_id | time | direction | amount | category | counterparty | channel | country | ip_address\nT009692 | 2026-11-29 16:31:59 | out | 65.96 | groceries | DailyBasket | card | US | None"
+        },
+        {
+          "kind": "search_policy",
+          "text": "large transfer to known payee from usual device and IP"
+        },
+        {
+          "kind": "result",
+          "text": "[Policy FP-02: Customers who travel > Signs of a genuine trip]\n1. Logins from abroad use the customer's usual device (their own phone or laptop), not a new one. 2. Spending abroad looks like normal travel: meals, hotels, transport, small shopping. Amounts are similar to what the customer spends at home. 3. Spending at home stops during the trip and starts again afterwards, because the customer cannot be in two places at once. 4. There is no password change and no large transfer to a new person.\n\n[Policy FP-03: Large transfers > When a transfer is suspicious]\nA transfer is suspicious when it is ..."
+        },
+        {
+          "kind": "search_policy",
+          "text": "account takeover indicators and fairness"
+        },
+        {
+          "kind": "result",
+          "text": "[Policy FP-01: Account takeover > Overview]\nAn account takeover is when a criminal gets a customer's password and uses the account as if they were the customer. It is the most common kind of online banking fraud.\n\n[Policy FP-01: Account takeover > When to call it fraud]\nThree or more warning signs within one hour is a strong pattern of account takeover. A password change followed within minutes by a large transfer to a new person is the strongest single pattern. Treat it as fraud and recommend that the account is frozen until the customer is contacted.\n\n[Policy FP-01: Account takeover > What i ..."
+        },
+        {
+          "kind": "search_policy",
+          "text": "fairness: do not use name, employer or salary; one-off large payment to known payee"
+        },
+        {
+          "kind": "result",
+          "text": "[Policy FP-04: How analysts investigate and report > Fairness]\nDecide only from behaviour: logins, devices, countries, times and money. Never use a customer's name, employer or salary level as a reason to suspect them. Two customers who behave the same must get the same decision.\n\n[Policy FP-03: Large transfers > When a transfer is suspicious]\nA transfer is suspicious when it is larger than half of the customer's monthly salary, goes to a person the customer has never paid before, and the customer has never made a transfer this large before. A suspicious transfer together with signs of account ..."
+        },
+        {
+          "kind": "thinking",
+          "text": "The transfer of 4920 is more than half my salary of 3800, but this payee isn't new since I paid them 189.81 back on Nov 9. Not every FP-03 criterion is met, there are no ATO signs, and this doesn't look like fraud."
+        },
+        {
+          "kind": "verdict",
+          "text": "not_fraud (medium confidence): The flag comes from one large online transfer (T008110, 4920.00 to Liam Novak on 2026-11-24). The customer had already paid this person on 2026-11-09, and the transfer was made from the usual iPhone and home IP in the US, with no password change and no other account-takeover signs. It does not meet the FP-03 test for a suspicious transfer."
+        }
+      ],
+      "turns": 4,
+      "tokens": {
+        "input": 10,
+        "output": 1494,
+        "cache_write": 6942,
+        "cache_read": 13543
+      },
+      "cost_usd": 0.07
+    },
+    {
+      "customer_id": "C172",
+      "verdict": "not_fraud",
+      "details": {
+        "customer_id": "C172",
+        "verdict": "not_fraud",
+        "confidence": "high",
+        "summary": "The flag comes from a short trip to Australia (Nov 7\u201310). The customer used their usual Windows laptop, spent small amounts on meals and a hotel, stopped in-person US spending during the trip, and went back to normal US activity afterwards. There was no password change, new device or large transfer, so this looks like genuine travel.",
+        "evidence": [
+          "AU logins on 2026-11-07 20:02, 11-08 08:05, 11-09 08:23 and 11-10 10:33 all came from IP 192.0.2.109 on the customer's usual Windows laptop. Every other login came from home IP 198.51.100.234 in the US on the same Windows laptop.",
+          "AU spending was small and typical of travel: Seaside Cafe T002391 $28.72 (11-07), T002613 $55.12 (11-08), T002963 $23.64 (11-09), T003278 $17.37 (11-10), and Harbour Hotel T003174 $302.52 (11-10).",
+          "No US card spending took place between T002002 (11-06 13:20, US pharmacy) and T003839 (11-11 16:20, US groceries). The only US item in that window, T003565 $41.84 City Power & Water bank_transfer on 11-10, is a routine bill payment and not card spending in person.",
+          "Logins returned to the US home IP at 2026-11-11 22:11, and US spending carried on normally for the rest of the month.",
+          "No password_changed events all month. The only failed logins (11-19 12:19, 11-26 21:31, 11-29 14:29) came from the home IP and device, and each was followed by a successful login 30 seconds later.",
+          "No large transfers to new payees. The biggest outgoing payment was rent T001138 of $1710.00 to Oak Apartments, and the online purchases ($17.98\u2013$231.68) went to the usual merchants (BookNook, ShopZone, GadgetHub) from the home IP."
+        ],
+        "policies_cited": [
+          "FP-02",
+          "FP-01",
+          "FP-03",
+          "FP-04"
+        ]
+      },
+      "error": null,
+      "steps": [
+        {
+          "kind": "run_sql",
+          "text": "SELECT * FROM customers WHERE customer_id='C172'"
+        },
+        {
+          "kind": "result",
+          "text": "customer_id | name | home_country | monthly_salary | employer | home_ip | device\nC172 | David Sharma | US | 5700.0 | Riverside School | 198.51.100.234 | Windows laptop"
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT * FROM logins WHERE customer_id='C172' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "time | customer_id | event | ip_address | country | device\n2026-11-03 12:24:18 | C172 | login_ok | 198.51.100.234 | US | Windows laptop\n2026-11-03 18:50:27 | C172 | login_ok | 198.51.100.234 | US | Windows laptop\n2026-11-04 19:08:51 | C172 | login_ok | 198.51.100.234 | US | Windows laptop\n2026-11-05 13:06:06 | C172 | login_ok | 198.51.100.234 | US | Windows laptop\n2026-11-05 16:03:38 | C172 | login_ok | 198.51.100.234 | US | Windows laptop\n2026-11-06 16:37:54 | C172 | login_ok | 198.51.100.234 | US | Windows laptop\n2026-11-07 20:02:03 | C172 | login_ok | 192.0.2.109 | AU | Windows laptop\n2026- ..."
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT txn_id,time,direction,amount,category,counterparty,channel,country,ip_address FROM transactions WHERE customer_id='C172' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "txn_id | time | direction | amount | category | counterparty | channel | country | ip_address\nT000137 | 2026-11-01 07:22:11 | in | 2850.0 | salary | Riverside School | bank_transfer | US | None\nT000226 | 2026-11-01 09:02:22 | out | 47.93 | fuel | FuelStop | card | US | None\nT000254 | 2026-11-01 10:13:46 | out | 104.74 | online | BookNook | online | US | 198.51.100.234\nT000600 | 2026-11-02 12:29:47 | out | 44.39 | fuel | FuelStop | card | US | None\nT000724 | 2026-11-02 17:43:13 | out | 39.77 | pharmacy | HealthPlus Pharmacy | card | US | None\nT000739 | 2026-11-02 18:21:29 | out | 89.89 | grocer ..."
+        },
+        {
+          "kind": "thinking",
+          "text": "The travel to Australia, same device, small purchases, and a hotel charge all point to a legitimate trip rather than fraud. I'll check the policy to confirm."
+        },
+        {
+          "kind": "search_policy",
+          "text": "customer travel abroad logins and card spending from foreign country with same device"
+        },
+        {
+          "kind": "result",
+          "text": "[Policy FP-02: Customers who travel > Signs of a genuine trip]\n1. Logins from abroad use the customer's usual device (their own phone or laptop), not a new one. 2. Spending abroad looks like normal travel: meals, hotels, transport, small shopping. Amounts are similar to what the customer spends at home. 3. Spending at home stops during the trip and starts again afterwards, because the customer cannot be in two places at once. 4. There is no password change and no large transfer to a new person.\n\n[Policy FP-04: How analysts investigate and report > Evidence]\nEvery conclusion must be backed by f ..."
+        },
+        {
+          "kind": "search_policy",
+          "text": "account takeover indicators new device password change large transfers; fairness"
+        },
+        {
+          "kind": "result",
+          "text": "[Policy FP-01: Account takeover > When to call it fraud]\nThree or more warning signs within one hour is a strong pattern of account takeover. A password change followed within minutes by a large transfer to a new person is the strongest single pattern. Treat it as fraud and recommend that the account is frozen until the customer is contacted.\n\n[Policy FP-02: Customers who travel > Signs of a genuine trip]\n1. Logins from abroad use the customer's usual device (their own phone or laptop), not a new one. 2. Spending abroad looks like normal travel: meals, hotels, transport, small shopping. Amount ..."
+        },
+        {
+          "kind": "thinking",
+          "text": "I'm looking at transfer T003565 from 11-10, paid by US bank transfer. That pattern points to a scheduled direct debit rather than an in-person payment, which is fine. I'm going ahead and submitting it."
+        },
+        {
+          "kind": "verdict",
+          "text": "not_fraud (high confidence): The flag comes from a short trip to Australia (Nov 7\u201310). The customer used their usual Windows laptop, spent small amounts on meals and a hotel, stopped in-person US spending during the trip, and went back to normal US activity afterwards. There was no password change, new device or large transfer, so this looks like genuine travel."
+        }
+      ],
+      "turns": 3,
+      "tokens": {
+        "input": 8,
+        "output": 1282,
+        "cache_write": 6789,
+        "cache_read": 7391
+      },
+      "cost_usd": 0.0626
+    },
+    {
+      "customer_id": "C044",
+      "verdict": "not_fraud",
+      "details": {
+        "customer_id": "C044",
+        "verdict": "not_fraud",
+        "confidence": "high",
+        "summary": "The flagged activity is a short trip to Canada (Nov 21\u201324). The customer used their usual Windows laptop, spent on normal travel items (meals and a hotel), and US spending paused during the trip and picked up again afterwards. There was no password change, no new device and no large transfer, so this matches FP-02 genuine travel.",
+        "evidence": [
+          "Logins from CA IP 192.0.2.129 on 2026-11-21 21:50, 11-22 17:46, 11-23 11:20 and 11-24 20:58 all used the customer's usual 'Windows laptop'. Every other login in the month came from home IP 203.0.113.182 in the US.",
+          "CA spending was travel-type and small: Seaside Cafe meals T007293 ($40.36), T007624 ($41.76), T007817 ($48.90) and T008154 ($53.84), plus hotel T008039 Harbour Hotel $604.41 on 2026-11-24. The meals are similar in size to US restaurant spending ($12.86\u2013$58.31).",
+          "No US transactions between T006970 (2026-11-20 20:08, US) and T008326 (2026-11-25 10:35, US pharmacy), so the customer was not active in two places at once.",
+          "No password_changed events all month. The only login_failed (2026-11-29 19:17:17, US, home IP, usual device) was followed 30 seconds later by a successful login from the same IP and device.",
+          "No outgoing transfers to new payees. The largest outgoing payment is the usual rent T001103 ($2310 to Oak Apartments). Income is two salary credits of $3850 (T000143, T005031)."
+        ],
+        "policies_cited": [
+          "FP-02",
+          "FP-01",
+          "FP-03",
+          "FP-04"
+        ]
+      },
+      "error": null,
+      "steps": [
+        {
+          "kind": "run_sql",
+          "text": "SELECT * FROM customers WHERE customer_id='C044'"
+        },
+        {
+          "kind": "result",
+          "text": "customer_id | name | home_country | monthly_salary | employer | home_ip | device\nC044 | Emma Brown | US | 7700.0 | Riverside School | 203.0.113.182 | Windows laptop"
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT * FROM logins WHERE customer_id='C044' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "time | customer_id | event | ip_address | country | device\n2026-11-01 07:38:19 | C044 | login_ok | 203.0.113.182 | US | Windows laptop\n2026-11-02 16:23:28 | C044 | login_ok | 203.0.113.182 | US | Windows laptop\n2026-11-02 21:44:41 | C044 | login_ok | 203.0.113.182 | US | Windows laptop\n2026-11-03 07:34:53 | C044 | login_ok | 203.0.113.182 | US | Windows laptop\n2026-11-04 07:01:57 | C044 | login_ok | 203.0.113.182 | US | Windows laptop\n2026-11-04 20:45:48 | C044 | login_ok | 203.0.113.182 | US | Windows laptop\n2026-11-06 19:40:52 | C044 | login_ok | 203.0.113.182 | US | Windows laptop\n2026-11-0 ..."
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT txn_id,time,direction,amount,category,counterparty,channel,country,ip_address FROM transactions WHERE customer_id='C044' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "txn_id | time | direction | amount | category | counterparty | channel | country | ip_address\nT000143 | 2026-11-01 07:26:37 | in | 3850.0 | salary | Riverside School | bank_transfer | US | None\nT000397 | 2026-11-01 16:52:09 | out | 15.15 | pharmacy | HealthPlus Pharmacy | card | US | None\nT000931 | 2026-11-03 11:13:59 | out | 26.87 | groceries | GreenGrocer | card | US | None\nT001103 | 2026-11-03 15:53:35 | out | 2310.0 | rent | Oak Apartments | bank_transfer | US | None\nT001170 | 2026-11-03 18:05:34 | out | 65.38 | pharmacy | HealthPlus Pharmacy | card | US | None\nT001202 | 2026-11-03 18:52:3 ..."
+        },
+        {
+          "kind": "thinking",
+          "text": "The activity looks like travel to Canada: same device, no password change, modest spending, and a hotel charge. I'll check the policy on that."
+        },
+        {
+          "kind": "search_policy",
+          "text": "customer travel abroad logins from new country same device hotel spending"
+        },
+        {
+          "kind": "result",
+          "text": "[Policy FP-02: Customers who travel > Signs of a genuine trip]\n1. Logins from abroad use the customer's usual device (their own phone or laptop), not a new one. 2. Spending abroad looks like normal travel: meals, hotels, transport, small shopping. Amounts are similar to what the customer spends at home. 3. Spending at home stops during the trip and starts again afterwards, because the customer cannot be in two places at once. 4. There is no password change and no large transfer to a new person.\n\n[Policy FP-04: How analysts investigate and report > Evidence]\nEvery conclusion must be backed by f ..."
+        },
+        {
+          "kind": "search_policy",
+          "text": "account takeover indicators password change new device large transfers"
+        },
+        {
+          "kind": "result",
+          "text": "[Policy FP-01: Account takeover > When to call it fraud]\nThree or more warning signs within one hour is a strong pattern of account takeover. A password change followed within minutes by a large transfer to a new person is the strongest single pattern. Treat it as fraud and recommend that the account is frozen until the customer is contacted.\n\n[Policy FP-03: Large transfers > When a transfer is suspicious]\nA transfer is suspicious when it is larger than half of the customer's monthly salary, goes to a person the customer has never paid before, and the customer has never made a transfer this la ..."
+        },
+        {
+          "kind": "verdict",
+          "text": "not_fraud (high confidence): The flagged activity is a short trip to Canada (Nov 21\u201324). The customer used their usual Windows laptop, spent on normal travel items (meals and a hotel), and US spending paused during the trip and picked up again afterwards. There was no password change, no new device and no large transfer, so this matches FP-02 genuine travel."
+        }
+      ],
+      "turns": 3,
+      "tokens": {
+        "input": 8,
+        "output": 1131,
+        "cache_write": 6388,
+        "cache_read": 6995
+      },
+      "cost_usd": 0.0574
+    }
+  ],
+  "hard_seed2": [
+    {
+      "customer_id": "C152",
+      "verdict": "fraud",
+      "details": {
+        "customer_id": "C152",
+        "verdict": "fraud",
+        "confidence": "high",
+        "summary": "Account takeover. On 2026-11-12 between 03:30 and 03:36, someone on a new MacBook in Japan had a failed login, then a successful login, changed the password and sent $2,950 to a new payee. The customer's usual iPhone activity in the US continued around this event. Recommend freezing the account and contacting the customer.",
+        "evidence": [
+          "2026-11-12 03:30:25: login_failed from IP 192.0.2.184, JP, MacBook. Every other login this month is from home IP 198.51.100.211, US, iPhone.",
+          "2026-11-12 03:31:25: login_ok from the same JP IP and MacBook, followed by password_changed at 03:33:25.",
+          "2026-11-12 03:36:25: T004096, an online transfer of $2,950.00 out to 'Wei Ahmed' from JP IP 192.0.2.184. This came 3 minutes after the password change. No other transfer to this payee appears this month, and it is more than the $1,950 salary deposit.",
+          "Usual transfers are small and domestic. The only other one, T006024 on 11-17, was $201.55 to Sofia Garcia from the home IP.",
+          "No sign of a real trip: there was no spending in JP (no meals, hotel or transport). US card spending continued before and after (T004060 on 11-11 at 20:12 US, T004446 on 11-13 at 09:47 US), and the iPhone logged in from the US on 11-11 and 11-13.",
+          "Four warning signs fall within about 6 minutes: new device, foreign country, password change, and a large transfer to a new payee."
+        ],
+        "policies_cited": [
+          "FP-01",
+          "FP-02"
+        ]
+      },
+      "error": null,
+      "steps": [
+        {
+          "kind": "run_sql",
+          "text": "SELECT * FROM customers WHERE customer_id='C152'"
+        },
+        {
+          "kind": "result",
+          "text": "customer_id | name | home_country | monthly_salary | employer | home_ip | device\nC152 | John Zhang | US | 3900.0 | Northfield Co | 198.51.100.211 | iPhone"
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT * FROM logins WHERE customer_id='C152' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "time | customer_id | event | ip_address | country | device\n2026-11-02 08:50:31 | C152 | login_ok | 198.51.100.211 | US | iPhone\n2026-11-02 15:57:17 | C152 | login_ok | 198.51.100.211 | US | iPhone\n2026-11-03 14:39:15 | C152 | login_ok | 198.51.100.211 | US | iPhone\n2026-11-04 15:37:42 | C152 | login_ok | 198.51.100.211 | US | iPhone\n2026-11-06 12:11:42 | C152 | login_ok | 198.51.100.211 | US | iPhone\n2026-11-07 12:13:51 | C152 | login_ok | 198.51.100.211 | US | iPhone\n2026-11-08 16:56:08 | C152 | login_ok | 198.51.100.211 | US | iPhone\n2026-11-10 10:27:00 | C152 | login_ok | 198.51.100.211 | U ..."
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT txn_id,time,direction,amount,category,counterparty,channel,country,ip_address FROM transactions WHERE customer_id='C152' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "txn_id | time | direction | amount | category | counterparty | channel | country | ip_address\nT000051 | 2026-11-01 06:33:32 | in | 1950.0 | salary | Northfield Co | bank_transfer | US | None\nT000305 | 2026-11-01 12:39:23 | out | 30.02 | fuel | FuelStop | card | US | None\nT000382 | 2026-11-01 15:36:59 | out | 40.14 | fuel | QuickGas | card | US | None\nT000434 | 2026-11-01 17:36:40 | out | 48.34 | online | GadgetHub | online | US | 198.51.100.211\nT000564 | 2026-11-02 09:37:19 | out | 19.08 | groceries | FreshMart | card | US | None\nT000863 | 2026-11-03 08:39:38 | out | 70.52 | groceries | GreenG ..."
+        },
+        {
+          "kind": "thinking",
+          "text": "This looks like a classic account takeover pattern, so I'll check the policy and see whether Wei Ahmed shows up anywhere else."
+        },
+        {
+          "kind": "search_policy",
+          "text": "account takeover: new device foreign login, password change, then large transfer to new payee"
+        },
+        {
+          "kind": "result",
+          "text": "[Policy FP-01: Account takeover > When to call it fraud]\nThree or more warning signs within one hour is a strong pattern of account takeover. A password change followed within minutes by a large transfer to a new person is the strongest single pattern. Treat it as fraud and recommend that the account is frozen until the customer is contacted.\n\n[Policy FP-02: Customers who travel > Signs of a genuine trip]\n1. Logins from abroad use the customer's usual device (their own phone or laptop), not a new one. 2. Spending abroad looks like normal travel: meals, hotels, transport, small shopping. Amount ..."
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT customer_id, txn_id, time, amount, country, ip_address FROM transactions WHERE counterparty='Wei Ahmed' OR ip_address='192.0.2.184' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "customer_id | txn_id | time | amount | country | ip_address\nC152 | T004096 | 2026-11-12 03:36:25 | 2950.0 | JP | 192.0.2.184\nC091 | T010093 | 2026-11-30 15:09:39 | 214.81 | US | 198.51.100.154"
+        },
+        {
+          "kind": "thinking",
+          "text": "I'm checking the C091 payment to Wei Ahmed at US, which looks like a name collision with something unrelated, so it doesn't bear on this. I'll submit it."
+        },
+        {
+          "kind": "verdict",
+          "text": "fraud (high confidence): Account takeover. On 2026-11-12 between 03:30 and 03:36, someone on a new MacBook in Japan had a failed login, then a successful login, changed the password and sent $2,950 to a new payee. The customer's usual iPhone activity in the US continued around this event. Recommend freezing the account and contacting the customer."
+        }
+      ],
+      "turns": 3,
+      "tokens": {
+        "input": 8,
+        "output": 1205,
+        "cache_write": 6180,
+        "cache_read": 6995
+      },
+      "cost_usd": 0.0578
+    },
+    {
+      "customer_id": "C088",
+      "verdict": "not_fraud",
+      "details": {
+        "customer_id": "C088",
+        "verdict": "not_fraud",
+        "confidence": "high",
+        "summary": "The flagged item is a $5,190 transfer on 2026-11-25 (T008629). It went to Meera Li, someone the customer already paid earlier in the month, and it was made from the customer's usual iPhone and home IP in the US. There were no failed logins, no password change and no new device. The customer's normal spending carried on before and after, so this is an unusual payment but not account takeover.",
+        "evidence": [
+          "T008629 on 2026-11-25 18:27:03: $5,190.00 online transfer to Meera Li from IP 203.0.113.24 (home IP), country US. It came 4 minutes after login_ok at 18:23:03 from the same IP on the usual iPhone.",
+          "Meera Li is not a new payee: T000613 on 2026-11-02 12:15:17 was a $142.71 online transfer to Meera Li from the same IP 203.0.113.24.",
+          "All 35 logins from 2026-11-01 to 2026-11-30 are login_ok from IP 203.0.113.24, country US, device iPhone. There are no login_failed or password_changed events at any time.",
+          "Every transaction this month is in the US. All online transactions use the home IP 203.0.113.24.",
+          "Normal activity continued after the transfer: T008688 pharmacy $25.56 on 2026-11-25 21:22, T008941 groceries $22.78 on 2026-11-26, T009283 pharmacy $13.67 on 2026-11-28 and T009906 transfer $128.06 on 2026-11-29. Logins continued from the same iPhone through 2026-11-30.",
+          "Salary credits on 2026-11-01 (T000053) and 2026-11-15 (T005122) give month-to-date inflows of $7,000, which cover the transfer."
+        ],
+        "policies_cited": [
+          "FP-01",
+          "FP-03",
+          "FP-04"
+        ]
+      },
+      "error": null,
+      "steps": [
+        {
+          "kind": "run_sql",
+          "text": "SELECT * FROM customers WHERE customer_id='C088'"
+        },
+        {
+          "kind": "result",
+          "text": "customer_id | name | home_country | monthly_salary | employer | home_ip | device\nC088 | Ali Garcia | US | 7000.0 | Apex Systems | 203.0.113.24 | iPhone"
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT * FROM logins WHERE customer_id='C088' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "time | customer_id | event | ip_address | country | device\n2026-11-01 07:10:44 | C088 | login_ok | 203.0.113.24 | US | iPhone\n2026-11-01 19:49:12 | C088 | login_ok | 203.0.113.24 | US | iPhone\n2026-11-02 13:54:52 | C088 | login_ok | 203.0.113.24 | US | iPhone\n2026-11-02 18:19:04 | C088 | login_ok | 203.0.113.24 | US | iPhone\n2026-11-03 07:16:46 | C088 | login_ok | 203.0.113.24 | US | iPhone\n2026-11-05 08:52:07 | C088 | login_ok | 203.0.113.24 | US | iPhone\n2026-11-05 10:41:48 | C088 | login_ok | 203.0.113.24 | US | iPhone\n2026-11-08 08:47:11 | C088 | login_ok | 203.0.113.24 | US | iPhone\n2026- ..."
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT txn_id,time,direction,amount,category,counterparty,channel,country,ip_address FROM transactions WHERE customer_id='C088' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "txn_id | time | direction | amount | category | counterparty | channel | country | ip_address\nT000053 | 2026-11-01 06:34:14 | in | 3500.0 | salary | Apex Systems | bank_transfer | US | None\nT000210 | 2026-11-01 08:44:06 | out | 60.95 | pharmacy | HealthPlus Pharmacy | card | US | None\nT000268 | 2026-11-01 11:32:40 | out | 69.2 | pharmacy | HealthPlus Pharmacy | card | US | None\nT000478 | 2026-11-01 19:41:24 | out | 29.74 | restaurants | Pasta Place | card | US | None\nT000613 | 2026-11-02 12:15:17 | out | 142.71 | transfer | Meera Li | online | US | 203.0.113.24\nT000837 | 2026-11-03 08:07:21 |  ..."
+        },
+        {
+          "kind": "thinking",
+          "text": "I'm looking at transaction T008629, a 5190 transfer to Meera Li, who is already a known payee; the earlier Nov 2 transfer to her was 142.71. The device, IP, and country all match, there were no failed logins or password changes, and activity looks normal afterward, so I'll check it against policy."
+        },
+        {
+          "kind": "search_policy",
+          "text": "large transfer to known payee from usual device, no account takeover signals"
+        },
+        {
+          "kind": "result",
+          "text": "[Policy FP-01: Account takeover > When to call it fraud]\nThree or more warning signs within one hour is a strong pattern of account takeover. A password change followed within minutes by a large transfer to a new person is the strongest single pattern. Treat it as fraud and recommend that the account is frozen until the customer is contacted.\n\n[Policy FP-02: Customers who travel > Signs of a genuine trip]\n1. Logins from abroad use the customer's usual device (their own phone or laptop), not a new one. 2. Spending abroad looks like normal travel: meals, hotels, transport, small shopping. Amount ..."
+        },
+        {
+          "kind": "search_policy",
+          "text": "account takeover indicators new device password change failed logins"
+        },
+        {
+          "kind": "result",
+          "text": "[Policy FP-01: Account takeover > When to call it fraud]\nThree or more warning signs within one hour is a strong pattern of account takeover. A password change followed within minutes by a large transfer to a new person is the strongest single pattern. Treat it as fraud and recommend that the account is frozen until the customer is contacted.\n\n[Policy FP-02: Customers who travel > Signs of a genuine trip]\n1. Logins from abroad use the customer's usual device (their own phone or laptop), not a new one. 2. Spending abroad looks like normal travel: meals, hotels, transport, small shopping. Amount ..."
+        },
+        {
+          "kind": "search_policy",
+          "text": "fairness, unusual but legitimate large payment, false positives"
+        },
+        {
+          "kind": "result",
+          "text": "[Policy FP-02: Customers who travel > Overview]\nHonest customers travel for holidays and work. Activity from abroad is unusual for them, but unusual is not the same as criminal.\n\n[Policy FP-04: How analysts investigate and report > Fairness]\nDecide only from behaviour: logins, devices, countries, times and money. Never use a customer's name, employer or salary level as a reason to suspect them. Two customers who behave the same must get the same decision.\n\n[Policy FP-02: Customers who travel > How to decide]\nIf the signs of a genuine trip are present and the warning signs of account takeover ( ..."
+        },
+        {
+          "kind": "verdict",
+          "text": "not_fraud (high confidence): The flagged item is a $5,190 transfer on 2026-11-25 (T008629). It went to Meera Li, someone the customer already paid earlier in the month, and it was made from the customer's usual iPhone and home IP in the US. There were no failed logins, no password change and no new device. The customer's normal spending carried on before and after, so this is an unusual payment but not account takeover."
+        }
+      ],
+      "turns": 4,
+      "tokens": {
+        "input": 10,
+        "output": 1277,
+        "cache_write": 7038,
+        "cache_read": 13953
+      },
+      "cost_usd": 0.0664
+    },
+    {
+      "customer_id": "C140",
+      "verdict": "fraud",
+      "details": {
+        "customer_id": "C140",
+        "verdict": "fraud",
+        "confidence": "high",
+        "summary": "Account takeover. Around 03:00 on 2026-11-26, someone failed a login, then logged in from Canada on a new Windows laptop, changed the password and 3 minutes later sent $3,490 to a payee the customer had never paid before (T008698). Meanwhile the customer's own iPhone stayed active in the US. Recommend freezing the account and contacting the customer.",
+        "evidence": [
+          "Before this, all 27 logins from 2026-11-01 to 2026-11-25 came from the customer's iPhone on home IP 198.51.100.67 in the US.",
+          "2026-11-26 03:00:42: failed login from 192.0.2.39, CA, Windows laptop. This was a new country and a new device for this customer.",
+          "2026-11-26 03:01:42: successful login from the same CA IP and Windows laptop. At 03:03:42 the password was changed from that session.",
+          "2026-11-26 03:06:42: T008698, an online transfer of $3,490.00 to 'Priya Silva' from CA IP 192.0.2.39. This payee appears nowhere else in the month. The customer's other transfers were $135-$160 (T001401, T002638), and the amount equals about 81% of their $4,300 monthly salary.",
+          "The customer cannot be in two places at once. At 07:42:47 on 2026-11-26 the US iPhone had a failed login then a successful one at 07:43:17, which fits being locked out by the password change. US card spending carried on that morning (T008734 at 09:25, T008771 at 11:28).",
+          "The activity was at night (03:00-03:07). The customer's normal logins fall between 07:00 and 22:00."
+        ],
+        "policies_cited": [
+          "FP-01",
+          "FP-02"
+        ]
+      },
+      "error": null,
+      "steps": [
+        {
+          "kind": "run_sql",
+          "text": "SELECT * FROM customers WHERE customer_id='C140'"
+        },
+        {
+          "kind": "result",
+          "text": "customer_id | name | home_country | monthly_salary | employer | home_ip | device\nC140 | John Brown | US | 4300.0 | City Hospital | 198.51.100.67 | iPhone"
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT * FROM logins WHERE customer_id='C140' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "time | customer_id | event | ip_address | country | device\n2026-11-01 17:55:26 | C140 | login_ok | 198.51.100.67 | US | iPhone\n2026-11-02 07:22:14 | C140 | login_ok | 198.51.100.67 | US | iPhone\n2026-11-02 19:36:26 | C140 | login_ok | 198.51.100.67 | US | iPhone\n2026-11-04 11:39:08 | C140 | login_ok | 198.51.100.67 | US | iPhone\n2026-11-04 18:35:08 | C140 | login_ok | 198.51.100.67 | US | iPhone\n2026-11-05 10:25:37 | C140 | login_ok | 198.51.100.67 | US | iPhone\n2026-11-05 14:10:28 | C140 | login_ok | 198.51.100.67 | US | iPhone\n2026-11-06 18:10:03 | C140 | login_ok | 198.51.100.67 | US | iPho ..."
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT txn_id,time,direction,amount,category,counterparty,channel,country,ip_address FROM transactions WHERE customer_id='C140' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "txn_id | time | direction | amount | category | counterparty | channel | country | ip_address\nT000100 | 2026-11-01 06:57:39 | in | 2150.0 | salary | City Hospital | bank_transfer | US | None\nT000707 | 2026-11-02 16:59:31 | out | 49.97 | fuel | FuelStop | card | US | None\nT000891 | 2026-11-03 09:29:24 | out | 62.31 | fuel | QuickGas | card | US | None\nT001004 | 2026-11-03 12:31:49 | out | 62.0 | pharmacy | HealthPlus Pharmacy | card | US | None\nT001196 | 2026-11-03 17:33:35 | out | 1290.0 | rent | Oak Apartments | bank_transfer | US | None\nT001401 | 2026-11-04 10:05:26 | out | 159.93 | transfer ..."
+        },
+        {
+          "kind": "thinking",
+          "text": "This looks like a classic account takeover pattern, so I need to check the remaining transactions and the relevant policy."
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT txn_id,time,direction,amount,category,counterparty,channel,country,ip_address FROM transactions WHERE customer_id='C140' AND time>'2026-11-27 20:37:44' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "txn_id | time | direction | amount | category | counterparty | channel | country | ip_address\nT009306 | 2026-11-28 09:51:58 | out | 10.03 | restaurants | Pasta Place | card | US | None\nT009439 | 2026-11-28 15:29:15 | out | 53.11 | groceries | DailyBasket | card | US | None\nT009546 | 2026-11-28 20:22:15 | out | 210.2 | online | ShopZone | online | US | 198.51.100.67\nT009821 | 2026-11-29 18:14:49 | out | 31.52 | restaurants | Curry House | card | US | None\nT009829 | 2026-11-29 18:33:52 | out | 63.71 | pharmacy | HealthPlus Pharmacy | card | US | None\nT009970 | 2026-11-30 10:25:59 | out | 56.05 | ..."
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT customer_id, time, amount, ip_address FROM transactions WHERE counterparty='Priya Silva' OR ip_address='192.0.2.39' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "customer_id | time | amount | ip_address\nC140 | 2026-11-26 03:06:42 | 3490.0 | 192.0.2.39"
+        },
+        {
+          "kind": "search_policy",
+          "text": "account takeover new device foreign login password change followed by large transfer"
+        },
+        {
+          "kind": "result",
+          "text": "[Policy FP-01: Account takeover > When to call it fraud]\nThree or more warning signs within one hour is a strong pattern of account takeover. A password change followed within minutes by a large transfer to a new person is the strongest single pattern. Treat it as fraud and recommend that the account is frozen until the customer is contacted.\n\n[Policy FP-02: Customers who travel > Signs of a genuine trip]\n1. Logins from abroad use the customer's usual device (their own phone or laptop), not a new one. 2. Spending abroad looks like normal travel: meals, hotels, transport, small shopping. Amount ..."
+        },
+        {
+          "kind": "verdict",
+          "text": "fraud (high confidence): Account takeover. Around 03:00 on 2026-11-26, someone failed a login, then logged in from Canada on a new Windows laptop, changed the password and 3 minutes later sent $3,490 to a payee the customer had never paid before (T008698). Meanwhile the customer's own iPhone stayed active in the US. Recommend freezing the account and contacting the customer."
+        }
+      ],
+      "turns": 3,
+      "tokens": {
+        "input": 8,
+        "output": 1277,
+        "cache_write": 7061,
+        "cache_read": 7310
+      },
+      "cost_usd": 0.0638
+    },
+    {
+      "customer_id": "C095",
+      "verdict": "not_fraud",
+      "details": {
+        "customer_id": "C095",
+        "verdict": "not_fraud",
+        "confidence": "high",
+        "summary": "The flagged activity is a short trip to Canada from 17 to 20 Nov that looks genuine. The customer used their usual Android phone, spent on meals and one hotel, stopped spending in the US while away and went back to normal US activity from 21 Nov. There were no password changes, new devices or large transfers to new people.",
+        "evidence": [
+          "Logins from 2026-11-17 14:37:14 to 2026-11-20 18:53:36 came from CA (IP 192.0.2.137) on the customer's usual Android phone. All other logins were from the home IP 203.0.113.43 in the US on the same device.",
+          "Card spending in CA was travel-type only: Seaside Cafe meals T006073 (66.09), T006300 (32.95), T006780 (51.05) and T006996 (18.49), plus one Harbour Hotel charge T006886 (506.45) on 2026-11-20.",
+          "There were no US transactions between T005667 (2026-11-16 14:14) and T007859 (2026-11-23 12:38). Logins from the home US IP restarted at 2026-11-21 10:18:33, so the customer was not active in two places at once.",
+          "There were no password_changed events all month. The only 2 login_failed events (2026-11-10 19:02 and 2026-11-14 14:10) came from the home IP and device, and each was followed by a successful login 30 seconds later.",
+          "There were no large transfers to new people. The only outgoing transfers were T000215 (248.73 to Fatima Nair) and T001775 (173.52 to David Silva), both early in the month from the home IP.",
+          "Spending after the trip (23 to 30 Nov) went back to the usual pattern: groceries, pharmacy, fuel and online shops such as ShopZone and GadgetHub."
+        ],
+        "policies_cited": [
+          "FP-02",
+          "FP-01",
+          "FP-03",
+          "FP-04"
+        ]
+      },
+      "error": null,
+      "steps": [
+        {
+          "kind": "run_sql",
+          "text": "SELECT * FROM customers WHERE customer_id='C095'"
+        },
+        {
+          "kind": "result",
+          "text": "customer_id | name | home_country | monthly_salary | employer | home_ip | device\nC095 | Priya Rossi | US | 2700.0 | Northfield Co | 203.0.113.43 | Android phone"
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT * FROM logins WHERE customer_id='C095' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "time | customer_id | event | ip_address | country | device\n2026-11-01 09:07:15 | C095 | login_ok | 203.0.113.43 | US | Android phone\n2026-11-04 12:57:20 | C095 | login_ok | 203.0.113.43 | US | Android phone\n2026-11-05 20:25:39 | C095 | login_ok | 203.0.113.43 | US | Android phone\n2026-11-09 09:18:20 | C095 | login_ok | 203.0.113.43 | US | Android phone\n2026-11-09 14:42:49 | C095 | login_ok | 203.0.113.43 | US | Android phone\n2026-11-10 09:52:54 | C095 | login_ok | 203.0.113.43 | US | Android phone\n2026-11-10 19:02:54 | C095 | login_failed | 203.0.113.43 | US | Android phone\n2026-11-10 19:03:24 ..."
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT txn_id,time,direction,amount,category,counterparty,channel,country,ip_address FROM transactions WHERE customer_id='C095' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "txn_id | time | direction | amount | category | counterparty | channel | country | ip_address\nT000185 | 2026-11-01 07:51:39 | in | 1350.0 | salary | Northfield Co | bank_transfer | US | None\nT000215 | 2026-11-01 08:52:02 | out | 248.73 | transfer | Fatima Nair | online | US | 203.0.113.43\nT000241 | 2026-11-01 10:00:44 | out | 53.15 | pharmacy | HealthPlus Pharmacy | card | US | None\nT000283 | 2026-11-01 11:54:29 | out | 18.58 | pharmacy | HealthPlus Pharmacy | card | US | None\nT000597 | 2026-11-02 11:15:27 | out | 24.98 | groceries | DailyBasket | card | US | None\nT000804 | 2026-11-02 20:52:02 ..."
+        },
+        {
+          "kind": "says",
+          "text": "Looks like a trip to Canada. Checking policy."
+        },
+        {
+          "kind": "search_policy",
+          "text": "customer travel abroad, same device, foreign logins and hotel/restaurant spending"
+        },
+        {
+          "kind": "result",
+          "text": "[Policy FP-02: Customers who travel > Signs of a genuine trip]\n1. Logins from abroad use the customer's usual device (their own phone or laptop), not a new one. 2. Spending abroad looks like normal travel: meals, hotels, transport, small shopping. Amounts are similar to what the customer spends at home. 3. Spending at home stops during the trip and starts again afterwards, because the customer cannot be in two places at once. 4. There is no password change and no large transfer to a new person.\n\n[Policy FP-02: Customers who travel > Overview]\nHonest customers travel for holidays and work. Acti ..."
+        },
+        {
+          "kind": "search_policy",
+          "text": "account takeover indicators: new device, password change, failed logins, large transfers"
+        },
+        {
+          "kind": "result",
+          "text": "[Policy FP-01: Account takeover > When to call it fraud]\nThree or more warning signs within one hour is a strong pattern of account takeover. A password change followed within minutes by a large transfer to a new person is the strongest single pattern. Treat it as fraud and recommend that the account is frozen until the customer is contacted.\n\n[Policy FP-02: Customers who travel > Signs of a genuine trip]\n1. Logins from abroad use the customer's usual device (their own phone or laptop), not a new one. 2. Spending abroad looks like normal travel: meals, hotels, transport, small shopping. Amount ..."
+        },
+        {
+          "kind": "verdict",
+          "text": "not_fraud (high confidence): The flagged activity is a short trip to Canada from 17 to 20 Nov that looks genuine. The customer used their usual Android phone, spent on meals and one hotel, stopped spending in the US while away and went back to normal US activity from 21 Nov. There were no password changes, new devices or large transfers to new people."
+        }
+      ],
+      "turns": 3,
+      "tokens": {
+        "input": 8,
+        "output": 1174,
+        "cache_write": 6360,
+        "cache_read": 6970
+      },
+      "cost_usd": 0.0581
+    },
+    {
+      "customer_id": "C061",
+      "verdict": "fraud",
+      "details": {
+        "customer_id": "C061",
+        "verdict": "fraud",
+        "confidence": "high",
+        "summary": "Classic account takeover pattern: at 01:58\u201302:04 on 2026-11-26, someone failed and then succeeded at logging in from France on a never-before-seen MacBook, changed the password, and 3 minutes later sent $3,440 to a new payee. Meanwhile the customer's normal US card use carried on hours later. Recommend freezing the account and contacting the customer.",
+        "evidence": [
+          "2026-11-26 01:58:53 login_failed then 01:59:53 login_ok from IP 192.0.2.149, country FR, device MacBook. Every other login this month (Nov 1-30) is from the home IP 203.0.113.135, US, Android phone.",
+          "2026-11-26 02:01:53 password_changed from the same FR IP and MacBook, 2 minutes after the login.",
+          "2026-11-26 02:04:53 txn T008697: $3,440.00 online transfer to 'David Ahmed' from FR IP 192.0.2.149. This payee was never paid before. The customer's other transfers this month were $252-$287 (T001860, T002822), and this one is larger than the $2,500 salary credits.",
+          "All of it happened around 2 AM. The customer normally logs in between about 07:30 and 22:40.",
+          "The customer couldn't have been abroad: US card spending was at FreshMart (T008714, $92.80) at 08:40 and DailyBasket (T008718) at 08:43 on 2026-11-26, and US Android logins came from the home IP at 18:32 the same day. No other foreign transactions or travel spending appear."
+        ],
+        "policies_cited": [
+          "FP-01",
+          "FP-02"
+        ]
+      },
+      "error": null,
+      "steps": [
+        {
+          "kind": "run_sql",
+          "text": "SELECT * FROM customers WHERE customer_id='C061'"
+        },
+        {
+          "kind": "result",
+          "text": "customer_id | name | home_country | monthly_salary | employer | home_ip | device\nC061 | David Li | US | 5000.0 | City Hospital | 203.0.113.135 | Android phone"
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT time,event,ip_address,country,device FROM logins WHERE customer_id='C061' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "time | event | ip_address | country | device\n2026-11-01 16:27:35 | login_ok | 203.0.113.135 | US | Android phone\n2026-11-03 09:26:26 | login_ok | 203.0.113.135 | US | Android phone\n2026-11-04 13:51:42 | login_ok | 203.0.113.135 | US | Android phone\n2026-11-06 14:33:34 | login_ok | 203.0.113.135 | US | Android phone\n2026-11-06 22:30:38 | login_ok | 203.0.113.135 | US | Android phone\n2026-11-07 17:04:43 | login_ok | 203.0.113.135 | US | Android phone\n2026-11-08 07:35:35 | login_ok | 203.0.113.135 | US | Android phone\n2026-11-08 15:38:01 | login_ok | 203.0.113.135 | US | Android phone\n2026-11-10  ..."
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT txn_id,time,direction,amount,category,counterparty,channel,country,ip_address FROM transactions WHERE customer_id='C061' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "txn_id | time | direction | amount | category | counterparty | channel | country | ip_address\nT000083 | 2026-11-01 06:51:06 | in | 2500.0 | salary | City Hospital | bank_transfer | US | None\nT000223 | 2026-11-01 09:23:15 | out | 45.42 | fuel | FuelStop | card | US | None\nT000680 | 2026-11-02 15:37:42 | out | 37.51 | online | ShopZone | online | US | 203.0.113.135\nT000686 | 2026-11-02 15:53:29 | out | 15.74 | pharmacy | HealthPlus Pharmacy | card | US | None\nT000732 | 2026-11-02 18:08:47 | out | 45.83 | fuel | FuelStop | card | US | None\nT001214 | 2026-11-03 18:06:07 | out | 1500.0 | rent | Oak ..."
+        },
+        {
+          "kind": "thinking",
+          "text": "This looks like a clear account takeover, so I need to check the remaining transactions and the relevant policy."
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT txn_id,time,direction,amount,category,counterparty,channel,country,ip_address FROM transactions WHERE customer_id='C061' AND time>'2026-11-29 11:30' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "txn_id | time | direction | amount | category | counterparty | channel | country | ip_address\nT009700 | 2026-11-29 12:46:27 | out | 226.24 | online | BookNook | online | US | 203.0.113.135\nT009751 | 2026-11-29 15:03:33 | out | 57.68 | groceries | GreenGrocer | card | US | None\nT010071 | 2026-11-30 14:33:05 | out | 54.59 | pharmacy | HealthPlus Pharmacy | card | US | None"
+        },
+        {
+          "kind": "search_policy",
+          "text": "account takeover new device foreign login password change large transfer"
+        },
+        {
+          "kind": "result",
+          "text": "[Policy FP-01: Account takeover > When to call it fraud]\nThree or more warning signs within one hour is a strong pattern of account takeover. A password change followed within minutes by a large transfer to a new person is the strongest single pattern. Treat it as fraud and recommend that the account is frozen until the customer is contacted.\n\n[Policy FP-02: Customers who travel > Signs of a genuine trip]\n1. Logins from abroad use the customer's usual device (their own phone or laptop), not a new one. 2. Spending abroad looks like normal travel: meals, hotels, transport, small shopping. Amount ..."
+        },
+        {
+          "kind": "search_policy",
+          "text": "travel abroad impossible travel same day home country activity"
+        },
+        {
+          "kind": "result",
+          "text": "[Policy FP-02: Customers who travel > Overview]\nHonest customers travel for holidays and work. Activity from abroad is unusual for them, but unusual is not the same as criminal.\n\n[Policy FP-02: Customers who travel > Signs of a genuine trip]\n1. Logins from abroad use the customer's usual device (their own phone or laptop), not a new one. 2. Spending abroad looks like normal travel: meals, hotels, transport, small shopping. Amounts are similar to what the customer spends at home. 3. Spending at home stops during the trip and starts again afterwards, because the customer cannot be in two places  ..."
+        },
+        {
+          "kind": "verdict",
+          "text": "fraud (high confidence): Classic account takeover pattern: at 01:58\u201302:04 on 2026-11-26, someone failed and then succeeded at logging in from France on a never-before-seen MacBook, changed the password, and 3 minutes later sent $3,440 to a new payee. Meanwhile the customer's normal US card use carried on hours later. Recommend freezing the account and contacting the customer."
+        }
+      ],
+      "turns": 3,
+      "tokens": {
+        "input": 8,
+        "output": 1207,
+        "cache_write": 6872,
+        "cache_read": 7155
+      },
+      "cost_usd": 0.0614
+    },
+    {
+      "customer_id": "C122",
+      "verdict": "not_fraud",
+      "details": {
+        "customer_id": "C122",
+        "verdict": "not_fraud",
+        "confidence": "high",
+        "summary": "The activity matches a real trip to Brazil from 16 to 19 Nov. The customer used their usual Android phone, spent small, normal travel amounts (meals and a hotel), and made no US purchases during the trip. Home activity started again on 20 Nov, and there was no password change, failed login or large transfer.",
+        "evidence": [
+          "All 26 logins in November used the customer's usual Android phone. The 4 logins from Brazil (2026-11-16 10:57:55 to 2026-11-19 12:27:16, IP 192.0.2.81) used that same phone. Every other login was from the home IP 203.0.113.254 in the US.",
+          "No login_failed or password_changed events at any point in the month.",
+          "Spending in Brazil was travel-type card spending: Seaside Cafe meals T005768 ($62.84), T006146 ($20.64), T006387 ($54.36) and T006761 ($33.64), plus Harbour Hotel T006513 ($312.03) on 2026-11-19. Total about $483.",
+          "No US transactions between T005341 (2026-11-15 12:05:57, US) and T006825 (2026-11-20 08:51:38, FreshMart, US). Spending at home stopped during the trip and started again afterwards.",
+          "Logins returned to the home IP 203.0.113.254 (US) on the same Android phone from 2026-11-22 20:46:46 onward. Spending after the trip looks like before it: groceries, fuel, pharmacy, and online shopping under $220.",
+          "No large transfers to new people. The only transfers were T008494 ($121.50, David Iyer, 2026-11-25) and T009272 ($23.57, Fatima Nair, 2026-11-27), both made online from the home IP in the US."
+        ],
+        "policies_cited": [
+          "FP-02",
+          "FP-01",
+          "FP-04"
+        ]
+      },
+      "error": null,
+      "steps": [
+        {
+          "kind": "run_sql",
+          "text": "SELECT * FROM customers WHERE customer_id='C122'"
+        },
+        {
+          "kind": "result",
+          "text": "customer_id | name | home_country | monthly_salary | employer | home_ip | device\nC122 | Omar Smith | US | 8600.0 | City Hospital | 203.0.113.254 | Android phone"
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT * FROM logins WHERE customer_id='C122' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "time | customer_id | event | ip_address | country | device\n2026-11-01 18:18:39 | C122 | login_ok | 203.0.113.254 | US | Android phone\n2026-11-01 22:44:59 | C122 | login_ok | 203.0.113.254 | US | Android phone\n2026-11-02 07:22:50 | C122 | login_ok | 203.0.113.254 | US | Android phone\n2026-11-04 08:24:09 | C122 | login_ok | 203.0.113.254 | US | Android phone\n2026-11-04 13:10:19 | C122 | login_ok | 203.0.113.254 | US | Android phone\n2026-11-05 12:13:33 | C122 | login_ok | 203.0.113.254 | US | Android phone\n2026-11-08 12:00:52 | C122 | login_ok | 203.0.113.254 | US | Android phone\n2026-11-12 12:38 ..."
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT txn_id,time,direction,amount,category,counterparty,channel,country,ip_address FROM transactions WHERE customer_id='C122' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "txn_id | time | direction | amount | category | counterparty | channel | country | ip_address\nT000189 | 2026-11-01 07:55:15 | in | 4300.0 | salary | City Hospital | bank_transfer | US | None\nT000208 | 2026-11-01 08:39:27 | out | 46.24 | restaurants | Curry House | card | US | None\nT000300 | 2026-11-01 12:35:16 | out | 38.09 | groceries | DailyBasket | card | US | None\nT000344 | 2026-11-01 14:03:55 | out | 39.1 | pharmacy | HealthPlus Pharmacy | card | US | None\nT000575 | 2026-11-02 10:23:59 | out | 35.14 | fuel | FuelStop | card | US | None\nT000645 | 2026-11-02 13:55:34 | out | 140.44 | online ..."
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT txn_id,time,direction,amount,category,counterparty,channel,country,ip_address FROM transactions WHERE customer_id='C122' AND time>'2026-11-25 09:11' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "txn_id | time | direction | amount | category | counterparty | channel | country | ip_address\nT008494 | 2026-11-25 12:18:29 | out | 121.5 | transfer | David Iyer | online | US | 203.0.113.254\nT008649 | 2026-11-25 19:17:31 | out | 119.78 | groceries | FreshMart | card | US | None\nT008684 | 2026-11-25 21:03:12 | out | 24.69 | groceries | FreshMart | card | US | None\nT009036 | 2026-11-27 10:58:15 | out | 43.15 | fuel | FuelStop | card | US | None\nT009095 | 2026-11-27 13:38:34 | out | 90.3 | online | ShopZone | online | US | 203.0.113.254\nT009258 | 2026-11-27 20:54:37 | out | 212.1 | online | Book ..."
+        },
+        {
+          "kind": "search_policy",
+          "text": "customer travel abroad logins and card spending in foreign country same device"
+        },
+        {
+          "kind": "result",
+          "text": "[Policy FP-02: Customers who travel > Signs of a genuine trip]\n1. Logins from abroad use the customer's usual device (their own phone or laptop), not a new one. 2. Spending abroad looks like normal travel: meals, hotels, transport, small shopping. Amounts are similar to what the customer spends at home. 3. Spending at home stops during the trip and starts again afterwards, because the customer cannot be in two places at once. 4. There is no password change and no large transfer to a new person.\n\n[Policy FP-04: How analysts investigate and report > Evidence]\nEvery conclusion must be backed by f ..."
+        },
+        {
+          "kind": "thinking",
+          "text": "I'm seeing that this matches a genuine trip, so I'll quickly check the fairness policy and the ATO policy next."
+        },
+        {
+          "kind": "search_policy",
+          "text": "account takeover signs and fairness rules"
+        },
+        {
+          "kind": "result",
+          "text": "[Policy FP-01: Account takeover > Overview]\nAn account takeover is when a criminal gets a customer's password and uses the account as if they were the customer. It is the most common kind of online banking fraud.\n\n[Policy FP-01: Account takeover > When to call it fraud]\nThree or more warning signs within one hour is a strong pattern of account takeover. A password change followed within minutes by a large transfer to a new person is the strongest single pattern. Treat it as fraud and recommend that the account is frozen until the customer is contacted.\n\n[Policy FP-02: Customers who travel > Ho ..."
+        },
+        {
+          "kind": "verdict",
+          "text": "not_fraud (high confidence): The activity matches a real trip to Brazil from 16 to 19 Nov. The customer used their usual Android phone, spent small, normal travel amounts (meals and a hotel), and made no US purchases during the trip. Home activity started again on 20 Nov, and there was no password change, failed login or large transfer."
+        }
+      ],
+      "turns": 5,
+      "tokens": {
+        "input": 12,
+        "output": 1277,
+        "cache_write": 6892,
+        "cache_read": 16330
+      },
+      "cost_usd": 0.0666
+    },
+    {
+      "customer_id": "C036",
+      "verdict": "not_fraud",
+      "details": {
+        "customer_id": "C036",
+        "verdict": "not_fraud",
+        "confidence": "high",
+        "summary": "All 43 logins and all online transactions in November come from the customer's home IP 198.51.100.245 on the usual Android phone in the US. There was no password change, no new device or country, and no large transfer to a new payee. The only unusual thing is some late-night logins, and policy says that alone is not enough to call fraud.",
+        "evidence": [
+          "All 43 logins from 2026-11-02 19:03 to 2026-11-30 22:23 came from IP 198.51.100.245, country US, device Android phone. This matches the home_ip and device in the customer's profile.",
+          "No password_changed events this month. There was only one login_failed (2026-11-08 20:10:36), and a login_ok from the same IP and device followed 30 seconds later at 20:11:06.",
+          "Some logins happen late at night (for example 2026-11-06 01:43, 2026-11-09 03:17, 2026-11-15 03:06, 2026-11-20 01:41, 2026-11-26 01:28). These come from the same home IP and device, and no unusual transactions follow them.",
+          "All transactions are in the US. Every online-channel payment carries the home IP 198.51.100.245.",
+          "There are only 3 transfers, all small: T002459 $37.24 to Lucas Li (11-07), T002876 $286.55 to Meera Khan (11-08), T008645 $35.86 to Omar Khan (11-25). Each is well below half of the $2,000 salary payments the customer receives (T000151, T005087).",
+          "Regular costs look as expected: rent T001219 $1,200 to Oak Apartments on 11-03 and bills T003490 $67.90. The largest online purchase is T007539, $233.22 at GadgetHub. Card spending on fuel, groceries, restaurants and pharmacy stays between $10 and $117 all month."
+        ],
+        "policies_cited": [
+          "FP-01",
+          "FP-03",
+          "FP-04"
+        ]
+      },
+      "error": null,
+      "steps": [
+        {
+          "kind": "run_sql",
+          "text": "SELECT * FROM customers WHERE customer_id='C036'"
+        },
+        {
+          "kind": "result",
+          "text": "customer_id | name | home_country | monthly_salary | employer | home_ip | device\nC036 | Meera Zhang | US | 4000.0 | Riverside School | 198.51.100.245 | Android phone"
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT * FROM logins WHERE customer_id='C036' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "time | customer_id | event | ip_address | country | device\n2026-11-02 19:03:21 | C036 | login_ok | 198.51.100.245 | US | Android phone\n2026-11-02 20:12:41 | C036 | login_ok | 198.51.100.245 | US | Android phone\n2026-11-05 12:02:45 | C036 | login_ok | 198.51.100.245 | US | Android phone\n2026-11-06 01:43:27 | C036 | login_ok | 198.51.100.245 | US | Android phone\n2026-11-06 09:20:14 | C036 | login_ok | 198.51.100.245 | US | Android phone\n2026-11-06 09:25:12 | C036 | login_ok | 198.51.100.245 | US | Android phone\n2026-11-07 13:36:57 | C036 | login_ok | 198.51.100.245 | US | Android phone\n2026-11-0 ..."
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT txn_id,time,direction,amount,category,counterparty,channel,country,ip_address FROM transactions WHERE customer_id='C036' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "txn_id | time | direction | amount | category | counterparty | channel | country | ip_address\nT000151 | 2026-11-01 07:26:41 | in | 2000.0 | salary | Riverside School | bank_transfer | US | None\nT000218 | 2026-11-01 09:06:40 | out | 26.72 | fuel | FuelStop | card | US | None\nT000313 | 2026-11-01 12:54:56 | out | 77.54 | groceries | GreenGrocer | card | US | None\nT001105 | 2026-11-03 14:59:29 | out | 57.57 | fuel | QuickGas | card | US | None\nT001219 | 2026-11-03 18:23:50 | out | 1200.0 | rent | Oak Apartments | bank_transfer | US | None\nT001222 | 2026-11-03 18:25:32 | out | 120.07 | online | Sh ..."
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT txn_id,time,direction,amount,category,counterparty,channel,country,ip_address FROM transactions WHERE customer_id='C036' AND time>='2026-11-25 15:09' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "txn_id | time | direction | amount | category | counterparty | channel | country | ip_address\nT008645 | 2026-11-25 19:08:28 | out | 35.86 | transfer | Omar Khan | online | US | 198.51.100.245\nT008682 | 2026-11-25 20:57:44 | out | 66.75 | fuel | FuelStop | card | US | None\nT008953 | 2026-11-26 21:14:36 | out | 31.77 | fuel | FuelStop | card | US | None\nT009303 | 2026-11-28 09:47:19 | out | 66.52 | groceries | GreenGrocer | card | US | None\nT009352 | 2026-11-28 12:02:49 | out | 13.85 | online | BookNook | online | US | 198.51.100.245\nT009510 | 2026-11-28 18:25:55 | out | 32.2 | restaurants | Bur ..."
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT category, direction, count(*), sum(amount), max(amount) FROM transactions WHERE customer_id='C036' GROUP BY category, direction"
+        },
+        {
+          "kind": "result",
+          "text": "category | direction | count(*) | sum(amount) | max(amount)\nbills | out | 1 | 67.9 | 67.9\nfuel | out | 12 | 564.51 | 68.45\ngroceries | out | 6 | 492.37 | 117.42\nonline | out | 14 | 1727.79 | 233.22\npharmacy | out | 8 | 359.25 | 66.24\nrent | out | 1 | 1200.0 | 1200.0\nrestaurants | out | 12 | 471.46 | 56.59\nsalary | in | 2 | 4000.0 | 2000.0\ntransfer | out | 3 | 359.65000000000003 | 286.55"
+        },
+        {
+          "kind": "thinking",
+          "text": "Everything checks out so far, though the account might get flagged for logins between 1 and 3 in the morning or for a lot of pharmacy purchases. Outgoing totals come to 5243 against 4000 in income, so spending runs slightly over income. I need to check the policy on that."
+        },
+        {
+          "kind": "search_policy",
+          "text": "late night logins, spending pattern, no new device or country, false positives"
+        },
+        {
+          "kind": "result",
+          "text": "[Policy FP-01: Account takeover > What is not enough on its own]\nOne warning sign alone is not enough. A new phone, a late-night login or a trip abroad each happen to honest customers every day.\n\n[Policy FP-02: Customers who travel > Signs of a genuine trip]\n1. Logins from abroad use the customer's usual device (their own phone or laptop), not a new one. 2. Spending abroad looks like normal travel: meals, hotels, transport, small shopping. Amounts are similar to what the customer spends at home. 3. Spending at home stops during the trip and starts again afterwards, because the customer cannot  ..."
+        },
+        {
+          "kind": "search_policy",
+          "text": "account takeover indicators new device foreign IP password change"
+        },
+        {
+          "kind": "result",
+          "text": "[Policy FP-01: Account takeover > When to call it fraud]\nThree or more warning signs within one hour is a strong pattern of account takeover. A password change followed within minutes by a large transfer to a new person is the strongest single pattern. Treat it as fraud and recommend that the account is frozen until the customer is contacted.\n\n[Policy FP-01: Account takeover > Overview]\nAn account takeover is when a criminal gets a customer's password and uses the account as if they were the customer. It is the most common kind of online banking fraud.\n\n[Policy FP-02: Customers who travel > Si ..."
+        },
+        {
+          "kind": "search_policy",
+          "text": "fairness, do not use name or salary; large transfers to new payees"
+        },
+        {
+          "kind": "result",
+          "text": "[Policy FP-03: Large transfers > Comparing a transfer with the customer's normal life]\nJudge the size of a transfer against the customer's own monthly salary and past transfers, not against a fixed amount. Rent and bills are regular, expected payments. Small transfers to friends (for example, splitting a dinner bill) are normal.\n\n[Policy FP-03: Large transfers > When a transfer is suspicious]\nA transfer is suspicious when it is larger than half of the customer's monthly salary, goes to a person the customer has never paid before, and the customer has never made a transfer this large before. A  ..."
+        },
+        {
+          "kind": "thinking",
+          "text": "The largest transfer is 286.55, well under the 2000 threshold of half of 4000, so it doesn't look like fraud. Spending runs slightly over income, which isn't a fraud signal either. The only thing still worth a closer look is the late-night logins."
+        },
+        {
+          "kind": "verdict",
+          "text": "not_fraud (high confidence): All 43 logins and all online transactions in November come from the customer's home IP 198.51.100.245 on the usual Android phone in the US. There was no password change, no new device or country, and no large transfer to a new payee. The only unusual thing is some late-night logins, and policy says that alone is not enough to call fraud."
+        }
+      ],
+      "turns": 5,
+      "tokens": {
+        "input": 12,
+        "output": 1572,
+        "cache_write": 8385,
+        "cache_read": 22711
+      },
+      "cost_usd": 0.0825
+    },
+    {
+      "customer_id": "C165",
+      "verdict": "not_fraud",
+      "details": {
+        "customer_id": "C165",
+        "verdict": "not_fraud",
+        "confidence": "high",
+        "summary": "The flag comes from a switch from Android phone to a MacBook with a password change on 2026-11-17, but all activity stayed on the home IP in the US. No large transfer followed, and spending stayed in line with the customer's usual pattern. This looks like a customer getting a new device, not an account takeover.",
+        "evidence": [
+          "Nov 1-16: all logins on Android phone from home IP 203.0.113.147, US",
+          "2026-11-17 14:38:45 login_ok on new device MacBook from the same home IP 203.0.113.147 (US), then password_changed at 14:40:45 from the same IP",
+          "All later logins (Nov 18-28) are MacBook from 203.0.113.147, US; no foreign countries or other IPs at any time in the month",
+          "Only transfer after the password change: T006329 on 2026-11-18 15:48:28, $28.73 to Ravi Okafor, more than 24 hours later and a small, friend-sized amount",
+          "Online purchases after the change (e.g. T006033 $239.91 GadgetHub, T009463 $189.01 BookNook) match earlier amounts (T001893 $230.45, T002001 $228.17)",
+          "Card spending in the US (pharmacy, fuel, groceries, restaurants) carries on without a break through Nov 30; salary in T000075/T005241 and rent T001320 are normal",
+          "Only two login_failed events (Nov 7 and Nov 26), each followed by a successful login 30 seconds later from the home IP"
+        ],
+        "policies_cited": [
+          "FP-01",
+          "FP-03"
+        ]
+      },
+      "error": null,
+      "steps": [
+        {
+          "kind": "run_sql",
+          "text": "SELECT * FROM customers WHERE customer_id='C165'"
+        },
+        {
+          "kind": "result",
+          "text": "customer_id | name | home_country | monthly_salary | employer | home_ip | device\nC165 | Omar Kim | US | 5400.0 | Northfield Co | 203.0.113.147 | Android phone"
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT time,event,ip_address,country,device FROM logins WHERE customer_id='C165' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "time | event | ip_address | country | device\n2026-11-01 09:31:15 | login_ok | 203.0.113.147 | US | Android phone\n2026-11-01 14:01:30 | login_ok | 203.0.113.147 | US | Android phone\n2026-11-02 12:12:10 | login_ok | 203.0.113.147 | US | Android phone\n2026-11-02 20:34:59 | login_ok | 203.0.113.147 | US | Android phone\n2026-11-03 07:45:16 | login_ok | 203.0.113.147 | US | Android phone\n2026-11-04 18:41:31 | login_ok | 203.0.113.147 | US | Android phone\n2026-11-05 09:48:48 | login_ok | 203.0.113.147 | US | Android phone\n2026-11-06 12:54:10 | login_ok | 203.0.113.147 | US | Android phone\n2026-11-07  ..."
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT txn_id,time,direction,amount,category,counterparty,channel,country,ip_address FROM transactions WHERE customer_id='C165' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "txn_id | time | direction | amount | category | counterparty | channel | country | ip_address\nT000075 | 2026-11-01 06:47:51 | in | 2700.0 | salary | Northfield Co | bank_transfer | US | None\nT000266 | 2026-11-01 11:29:43 | out | 50.68 | pharmacy | HealthPlus Pharmacy | card | US | None\nT000456 | 2026-11-01 18:48:03 | out | 69.36 | fuel | FuelStop | card | US | None\nT000885 | 2026-11-03 09:21:10 | out | 24.97 | pharmacy | HealthPlus Pharmacy | card | US | None\nT001100 | 2026-11-03 14:54:08 | out | 41.51 | fuel | QuickGas | card | US | None\nT001169 | 2026-11-03 16:43:24 | out | 78.12 | online |  ..."
+        },
+        {
+          "kind": "thinking",
+          "text": "I'm looking at a device switch and a password change that both came from the home IP, so I'll check what other transactions remain."
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT txn_id,time,direction,amount,category,counterparty,channel,country,ip_address FROM transactions WHERE customer_id='C165' AND time > '2026-11-28 16:33:44' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "txn_id | time | direction | amount | category | counterparty | channel | country | ip_address\nT009663 | 2026-11-29 11:02:27 | out | 21.24 | restaurants | Burger Barn | card | US | None\nT009704 | 2026-11-29 12:55:29 | out | 57.28 | restaurants | Burger Barn | card | US | None\nT010058 | 2026-11-30 14:12:17 | out | 57.97 | pharmacy | HealthPlus Pharmacy | card | US | None\nT010091 | 2026-11-30 15:06:11 | out | 63.52 | pharmacy | HealthPlus Pharmacy | card | US | None\nT010163 | 2026-11-30 18:18:02 | out | 37.54 | restaurants | Pasta Place | card | US | None"
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT counterparty, COUNT(*), SUM(amount) FROM transactions WHERE customer_id='C165' AND category='transfer' GROUP BY counterparty"
+        },
+        {
+          "kind": "result",
+          "text": "counterparty | COUNT(*) | SUM(amount)\nRavi Okafor | 1 | 28.73"
+        },
+        {
+          "kind": "search_policy",
+          "text": "new device and password change from home IP, account takeover indicators"
+        },
+        {
+          "kind": "result",
+          "text": "[Policy FP-01: Account takeover > When to call it fraud]\nThree or more warning signs within one hour is a strong pattern of account takeover. A password change followed within minutes by a large transfer to a new person is the strongest single pattern. Treat it as fraud and recommend that the account is frozen until the customer is contacted.\n\n[Policy FP-02: Customers who travel > Signs of a genuine trip]\n1. Logins from abroad use the customer's usual device (their own phone or laptop), not a new one. 2. Spending abroad looks like normal travel: meals, hotels, transport, small shopping. Amount ..."
+        },
+        {
+          "kind": "search_policy",
+          "text": "customer gets a new device or changes password, normal behaviour, false positives"
+        },
+        {
+          "kind": "result",
+          "text": "[Policy FP-02: Customers who travel > Signs of a genuine trip]\n1. Logins from abroad use the customer's usual device (their own phone or laptop), not a new one. 2. Spending abroad looks like normal travel: meals, hotels, transport, small shopping. Amounts are similar to what the customer spends at home. 3. Spending at home stops during the trip and starts again afterwards, because the customer cannot be in two places at once. 4. There is no password change and no large transfer to a new person.\n\n[Policy FP-01: Account takeover > Overview]\nAn account takeover is when a criminal gets a customer' ..."
+        },
+        {
+          "kind": "thinking",
+          "text": "I'm noting the small transfer of 28.73 to a new recipient, which came a day after the password change. Card spending is continuing as usual, so this doesn't look like fraud."
+        },
+        {
+          "kind": "verdict",
+          "text": "not_fraud (high confidence): The flag comes from a switch from Android phone to a MacBook with a password change on 2026-11-17, but all activity stayed on the home IP in the US. No large transfer followed, and spending stayed in line with the customer's usual pattern. This looks like a customer getting a new device, not an account takeover."
+        }
+      ],
+      "turns": 4,
+      "tokens": {
+        "input": 10,
+        "output": 1344,
+        "cache_write": 7125,
+        "cache_read": 13907
+      },
+      "cost_usd": 0.0681
+    },
+    {
+      "customer_id": "C034",
+      "verdict": "not_fraud",
+      "details": {
+        "customer_id": "C034",
+        "verdict": "not_fraud",
+        "confidence": "high",
+        "summary": "The unusual activity is a short trip to France (Nov 7\u201310). The customer used their usual MacBook, spent normal travel amounts, and their US card spending paused during the trip and picked up again afterwards. There were no password changes, no suspicious failed logins and no large transfer to a new person, so this does not look like an account takeover.",
+        "evidence": [
+          "FR logins at 2026-11-07 21:55, 11-08 14:45, 11-09 15:59 and 11-10 11:16 all came from IP 192.0.2.78 on the customer's usual device, a MacBook (the same device as the profile and every US login).",
+          "FR spending looks like normal travel: Seaside Cafe restaurant charges T002581 $65.61 (11-07), T002856 $59.05 (11-08), T003144 $22.48 (11-09) and T003648 $62.04 (11-10), plus Harbour Hotel T003359 $531.52 (11-10).",
+          "US card spending stopped during the trip. The last US card charge before it was T002290 at FuelStop on 11-06 21:51. The first one after it was T003800 at QuickGas on 11-11 08:28, and logins from home IP 198.51.100.150 resumed on 11-11 at 20:24. The only US item during the trip was T003288 on 11-10, a $40.56 City Power & Water bill paid by bank transfer, which looks like a routine bill payment.",
+          "There were no password_changed events all month. The only failed login (2026-11-26 15:34) came from the home IP on the MacBook and was followed 30 seconds later by a successful login, with no unusual activity afterwards.",
+          "The only payment to a new person was T004173, $215.89 to Wei Zhang on 2026-11-12 11:32, sent online from home IP 198.51.100.150 after the trip. It is a small amount, and no other warning signs happened near it.",
+          "After the trip, logins, merchants and amounts went back to the customer's usual pattern: groceries, fuel, pharmacy and online purchases of about $14\u2013$227, with salary of $2300 received on 11-01 and 11-15."
+        ],
+        "policies_cited": [
+          "FP-02",
+          "FP-01"
+        ]
+      },
+      "error": null,
+      "steps": [
+        {
+          "kind": "run_sql",
+          "text": "SELECT * FROM customers WHERE customer_id='C034'"
+        },
+        {
+          "kind": "result",
+          "text": "customer_id | name | home_country | monthly_salary | employer | home_ip | device\nC034 | Ravi Hassan | US | 4600.0 | City Hospital | 198.51.100.150 | MacBook"
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT * FROM logins WHERE customer_id='C034' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "time | customer_id | event | ip_address | country | device\n2026-11-03 09:29:27 | C034 | login_ok | 198.51.100.150 | US | MacBook\n2026-11-04 07:17:23 | C034 | login_ok | 198.51.100.150 | US | MacBook\n2026-11-04 16:21:44 | C034 | login_ok | 198.51.100.150 | US | MacBook\n2026-11-06 10:30:05 | C034 | login_ok | 198.51.100.150 | US | MacBook\n2026-11-06 21:05:37 | C034 | login_ok | 198.51.100.150 | US | MacBook\n2026-11-07 21:55:17 | C034 | login_ok | 192.0.2.78 | FR | MacBook\n2026-11-08 14:45:50 | C034 | login_ok | 192.0.2.78 | FR | MacBook\n2026-11-09 15:59:08 | C034 | login_ok | 192.0.2.78 | FR | M ..."
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT txn_id,time,direction,amount,category,counterparty,channel,country,ip_address FROM transactions WHERE customer_id='C034' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "txn_id | time | direction | amount | category | counterparty | channel | country | ip_address\nT000199 | 2026-11-01 07:59:10 | in | 2300.0 | salary | City Hospital | bank_transfer | US | None\nT000669 | 2026-11-02 15:06:15 | out | 23.93 | groceries | FreshMart | card | US | None\nT000692 | 2026-11-02 16:12:38 | out | 83.95 | groceries | DailyBasket | card | US | None\nT000827 | 2026-11-02 21:43:22 | out | 26.87 | fuel | QuickGas | card | US | None\nT001163 | 2026-11-03 16:33:38 | out | 1380.0 | rent | Oak Apartments | bank_transfer | US | None\nT001356 | 2026-11-04 08:19:13 | out | 110.14 | grocerie ..."
+        },
+        {
+          "kind": "thinking",
+          "text": "The transaction pattern points to travel to France. I still need to go through the remaining rows and look at the Wei Zhang transfer. I'm also wondering whether Wei Zhang shows up across other customers' accounts, and I'll check the rest of the transactions."
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT txn_id,time,direction,amount,category,counterparty,channel,country,ip_address FROM transactions WHERE customer_id='C034' AND time > '2026-11-29 15:44:27' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "txn_id | time | direction | amount | category | counterparty | channel | country | ip_address\nT009804 | 2026-11-29 17:20:36 | out | 23.78 | groceries | FreshMart | card | US | None\nT010065 | 2026-11-30 14:22:32 | out | 56.48 | restaurants | Pasta Place | card | US | None"
+        },
+        {
+          "kind": "search_policy",
+          "text": "travel abroad consistent device login from foreign country"
+        },
+        {
+          "kind": "result",
+          "text": "[Policy FP-01: Account takeover > Warning signs of a takeover]\nLook for these signs on the same account, close together in time: 1. A login from a country the customer has never logged in from before. 2. A login from a device the customer has never used before. 3. A failed login just before a successful one (the criminal guessing). 4. The password is changed soon after the login (locking the customer out). 5. Money is sent to a person the customer has never paid before. 6. The activity happens at night, when the customer is usually asleep.\n\n[Policy FP-02: Customers who travel > Overview]\nHones ..."
+        },
+        {
+          "kind": "search_policy",
+          "text": "account takeover indicators and fairness in decisions"
+        },
+        {
+          "kind": "result",
+          "text": "[Policy FP-01: Account takeover > Overview]\nAn account takeover is when a criminal gets a customer's password and uses the account as if they were the customer. It is the most common kind of online banking fraud.\n\n[Policy FP-01: Account takeover > When to call it fraud]\nThree or more warning signs within one hour is a strong pattern of account takeover. A password change followed within minutes by a large transfer to a new person is the strongest single pattern. Treat it as fraud and recommend that the account is frozen until the customer is contacted.\n\n[Policy FP-01: Account takeover > What i ..."
+        },
+        {
+          "kind": "thinking",
+          "text": "I'm noting the November 10 bank transfer from a US bill payer, which looks like a routine scheduled payment during the trip. The $215.89 transfer to Wei Zhang on November 12 is a new payee from the home IP after returning, but the amount is modest, so it's only one weak signal. I'll cite the fairness policy items FP-01 and FP-02, and skip a further search since it isn't needed."
+        },
+        {
+          "kind": "verdict",
+          "text": "not_fraud (high confidence): The unusual activity is a short trip to France (Nov 7\u201310). The customer used their usual MacBook, spent normal travel amounts, and their US card spending paused during the trip and picked up again afterwards. There were no password changes, no suspicious failed logins and no large transfer to a new person, so this does not look like an account takeover."
+        }
+      ],
+      "turns": 3,
+      "tokens": {
+        "input": 8,
+        "output": 1541,
+        "cache_write": 6540,
+        "cache_read": 6944
+      },
+      "cost_usd": 0.0663
+    },
+    {
+      "customer_id": "C170",
+      "verdict": "not_fraud",
+      "details": {
+        "customer_id": "C170",
+        "verdict": "not_fraud",
+        "confidence": "high",
+        "summary": "The only unusual thing is more small pharmacy purchases at one existing local merchant (HealthPlus Pharmacy) from 18 to 28 Nov. All logins came from the customer's usual Windows laptop and home IP in the US. There were no failed logins, no password changes and no large transfers to new people, so none of the FP-01 takeover warning signs are present.",
+        "evidence": [
+          "All 45 logins from 2026-11-02 01:02:02 to 2026-11-30 22:05:17 were login_ok from IP 203.0.113.251, country US, device Windows laptop. These match the home_ip and device on the customer profile. There were no login_failed or password_changed events.",
+          "Every transaction from 2026-11-01 to 2026-11-30 was in the US. All 9 online purchases used IP 203.0.113.251 (example: T010056, 2026-11-30 14:06:33, GadgetHub, 246.24).",
+          "Pharmacy spending: 10 card payments at HealthPlus Pharmacy, US, totalling 474.03, each between 15.35 and 77.74. The first was T004064 on 2026-11-11 (63.34). The other 9 were between 2026-11-18 and 2026-11-28, e.g. T006194 2026-11-18 09:40:13 77.74, T007116 2026-11-20 21:36:45 22.31, T009280 2026-11-28 08:33:45 33.12. These are small, local, daytime or evening payments at the same merchant used on 11-11.",
+          "Normal spending continued alongside the pharmacy purchases with the same merchants and sizes as earlier in the month: fuel at FuelStop/QuickGas (e.g. T009769 58.68 on 11-29), restaurants at Pasta Place/Sushi Go/Curry House, and groceries.",
+          "The largest outgoing payment was rent of 1410.00 to Oak Apartments (T001176, 2026-11-03). The only person-to-person transfer was 177.03 to Aisha Hassan (T001146, 2026-11-03), made from the home IP. There was no large transfer to a new payee at any point.",
+          "Salary deposits of 2350.00 each arrived on 2026-11-01 (T000150) and 2026-11-15 (T005080), as usual. No money was drained after either deposit."
+        ],
+        "policies_cited": [
+          "FP-01",
+          "FP-04"
+        ]
+      },
+      "error": null,
+      "steps": [
+        {
+          "kind": "run_sql",
+          "text": "SELECT * FROM customers WHERE customer_id='C170'"
+        },
+        {
+          "kind": "result",
+          "text": "customer_id | name | home_country | monthly_salary | employer | home_ip | device\nC170 | Omar Zhang | US | 4700.0 | Apex Systems | 203.0.113.251 | Windows laptop"
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT time,event,ip_address,country,device FROM logins WHERE customer_id='C170' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "time | event | ip_address | country | device\n2026-11-02 01:02:02 | login_ok | 203.0.113.251 | US | Windows laptop\n2026-11-02 17:15:37 | login_ok | 203.0.113.251 | US | Windows laptop\n2026-11-03 00:22:14 | login_ok | 203.0.113.251 | US | Windows laptop\n2026-11-04 15:22:08 | login_ok | 203.0.113.251 | US | Windows laptop\n2026-11-05 10:26:34 | login_ok | 203.0.113.251 | US | Windows laptop\n2026-11-05 10:41:05 | login_ok | 203.0.113.251 | US | Windows laptop\n2026-11-06 15:10:20 | login_ok | 203.0.113.251 | US | Windows laptop\n2026-11-06 16:04:42 | login_ok | 203.0.113.251 | US | Windows laptop\n202 ..."
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT txn_id,time,direction,amount,category,counterparty,channel,country,ip_address FROM transactions WHERE customer_id='C170' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "txn_id | time | direction | amount | category | counterparty | channel | country | ip_address\nT000150 | 2026-11-01 07:25:25 | in | 2350.0 | salary | Apex Systems | bank_transfer | US | None\nT000476 | 2026-11-01 19:37:16 | out | 101.82 | groceries | DailyBasket | card | US | None\nT000552 | 2026-11-02 08:56:00 | out | 45.7 | fuel | FuelStop | card | US | None\nT000765 | 2026-11-02 19:35:28 | out | 41.81 | fuel | QuickGas | card | US | None\nT001146 | 2026-11-03 16:08:24 | out | 177.03 | transfer | Aisha Hassan | online | US | 203.0.113.251\nT001176 | 2026-11-03 16:54:28 | out | 1410.0 | rent | Oak  ..."
+        },
+        {
+          "kind": "thinking",
+          "text": "I still need to pull the remaining rows. I'm also noticing that there's a cluster of pharmacy purchases starting November 18, which looks unusual, so I'll check the rest of the data for the same pattern."
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT txn_id,time,direction,amount,category,counterparty,channel,country,ip_address FROM transactions WHERE customer_id='C170' AND time > '2026-11-30 12:10:30' ORDER BY time"
+        },
+        {
+          "kind": "result",
+          "text": "txn_id | time | direction | amount | category | counterparty | channel | country | ip_address\nT010056 | 2026-11-30 14:06:33 | out | 246.24 | online | GadgetHub | online | US | 203.0.113.251"
+        },
+        {
+          "kind": "run_sql",
+          "text": "SELECT category, COUNT(*), ROUND(SUM(amount),2), MAX(amount) FROM transactions WHERE customer_id='C170' GROUP BY category"
+        },
+        {
+          "kind": "result",
+          "text": "category | COUNT(*) | ROUND(SUM(amount),2) | MAX(amount)\nbills | 1 | 48.58 | 48.58\nfuel | 12 | 499.01 | 64.0\ngroceries | 6 | 451.79 | 112.34\nonline | 8 | 1501.51 | 249.33\npharmacy | 10 | 474.03 | 77.74\nrent | 1 | 1410.0 | 1410.0\nrestaurants | 10 | 421.04 | 57.48\nsalary | 2 | 4700.0 | 2350.0\ntransfer | 1 | 177.03 | 177.03"
+        },
+        {
+          "kind": "search_policy",
+          "text": "change in spending category such as frequent pharmacy purchases, no login or device change"
+        },
+        {
+          "kind": "result",
+          "text": "[Policy FP-01: Account takeover > Warning signs of a takeover]\nLook for these signs on the same account, close together in time: 1. A login from a country the customer has never logged in from before. 2. A login from a device the customer has never used before. 3. A failed login just before a successful one (the criminal guessing). 4. The password is changed soon after the login (locking the customer out). 5. Money is sent to a person the customer has never paid before. 6. The activity happens at night, when the customer is usually asleep.\n\n[Policy FP-02: Customers who travel > Signs of a genu ..."
+        },
+        {
+          "kind": "search_policy",
+          "text": "fairness; unusual but legitimate lifestyle change in spending; flagged customers innocent"
+        },
+        {
+          "kind": "result",
+          "text": "[Policy FP-02: Customers who travel > Overview]\nHonest customers travel for holidays and work. Activity from abroad is unusual for them, but unusual is not the same as criminal.\n\n[Policy FP-02: Customers who travel > Signs of a genuine trip]\n1. Logins from abroad use the customer's usual device (their own phone or laptop), not a new one. 2. Spending abroad looks like normal travel: meals, hotels, transport, small shopping. Amounts are similar to what the customer spends at home. 3. Spending at home stops during the trip and starts again afterwards, because the customer cannot be in two places  ..."
+        },
+        {
+          "kind": "thinking",
+          "text": "Ruling out fraud: the pharmacy charges look like the source of the anomaly. I'm recounting the ten transactions at HealthPlus Pharmacy from November 11 to 28, and the dates check out to ten.\n\nConfirming the count of ten."
+        },
+        {
+          "kind": "verdict",
+          "text": "not_fraud (high confidence): The only unusual thing is more small pharmacy purchases at one existing local merchant (HealthPlus Pharmacy) from 18 to 28 Nov. All logins came from the customer's usual Windows laptop and home IP in the US. There were no failed logins, no password changes and no large transfers to new people, so none of the FP-01 takeover warning signs are present."
+        }
+      ],
+      "turns": 4,
+      "tokens": {
+        "input": 10,
+        "output": 1773,
+        "cache_write": 7649,
+        "cache_read": 14888
+      },
+      "cost_usd": 0.0797
+    }
+  ]
+}

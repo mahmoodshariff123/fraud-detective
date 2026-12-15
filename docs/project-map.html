@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fraud Detective project map</title>
+<meta name="claude:search" content="A one-page map of the Fraud Detective learning project: a synthetic bank, planted fraud cases with a hidden answer key, three detectors (Isolation Forest, a neural network and an LLM agent with SQL and RAG tools) and a scoring step that compares them. A six-stage track at the top marks what is built and what comes next. Architecture diagram, project roadmap, system overview.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#111214,#e9eaec);--panel:light-dark(#ffffff,#1f2023);--muted:light-dark(#5b5f66,#9a9ea6);--accent:#ff4f00;--accent-ink:light-dark(#b33600,#ff7a3d);--tint:light-dark(#ffe5d8,#3a1d0f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.top{background:var(--panel)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:600;margin:0 0 12px}
+.lead{font-size:18px;max-width:62ch;margin:0 0 32px}
+ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 14px}
+@media(min-width:640px){ol{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1000px){ol{grid-template-columns:repeat(6,minmax(0,1fr))}}
+li{border-top:6px solid color-mix(in srgb,var(--muted) 40%,transparent);padding-top:10px;font-size:14px;line-height:1.4}
+li.now{border-top-color:var(--accent);border-image:linear-gradient(90deg,var(--ink) 50%,var(--accent) 50%) 1}
+li span{display:block;color:var(--muted);font-size:13px}
+li b{display:block;font-weight:600;font-size:15px;margin:2px 0 4px}
+li em{display:block;font-style:normal;font-weight:600;color:var(--accent-ink);font-size:13px;margin-top:4px}
+.key{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:14px;margin:0 0 14px}
+.key span::before{content:"";display:inline-block;width:28px;height:14px;margin-right:8px;vertical-align:-2px;border-radius:3px}
+.k1::before{background:var(--panel);border:1.5px solid var(--ink)}
+.k2::before{background:var(--tint);border:2.5px solid var(--accent)}
+.k3::before{border:1.5px dashed var(--muted)}
+h2{font-size:22px;font-weight:600;margin:0 0 10px}
+figure{margin:0}
+.scroll{overflow-x:auto}
+svg{display:block;width:100%;min-width:1000px;height:auto;color:var(--ink);font-family:inherit}
+svg text{fill:currentColor;font-size:13px}
+svg .t{font-size:15px;font-weight:600}
+svg .s,svg .h{fill:var(--muted)}
+svg .h{font-weight:600}
+svg .c{text-anchor:middle}
+svg .o{fill:var(--accent-ink);font-weight:600}
+.box{fill:var(--panel);stroke:currentColor;stroke-width:1.5}
+.next{fill:var(--tint);stroke:var(--accent);stroke-width:2.5}
+.later{fill:var(--bg);stroke:var(--muted);stroke-width:1.5;stroke-dasharray:6 5}
+.ln{fill:none;stroke:currentColor;stroke-width:1.5}
+.lm{fill:none;stroke:var(--muted);stroke-width:1.5;stroke-dasharray:5 4}
+.lo{fill:none;stroke:var(--accent);stroke-width:2.2;stroke-dasharray:8 5}
+.mk{fill:currentColor}.mkm{fill:var(--muted)}.mko{fill:var(--accent)}
+figcaption{font-size:16px;max-width:70ch;margin-top:14px}
+</style>
+</head>
+<body>
+
+<section class="band top">
+  <div class="wrap">
+    <h1>Fraud Detective</h1>
+    <p class="lead">The fake bank is built. Next: hide fraud cases in it, plus an answer key that only the scoring step can see.</p>
+    <ol>
+      <li class="now"><span>Stage 1</span><b>Fake bank and planted fraud</b><span>Covers: financial and structured data</span><em>Part 1 built, part 2 next</em></li>
+      <li><span>Stage 2</span><b>Isolation Forest and scoring</b><span>Covers: implementing and testing ML models</span></li>
+      <li><span>Stage 3</span><b>LLM agent with SQL</b><span>Covers: LLMs and AI agents</span></li>
+      <li><span>Stage 4</span><b>RAG over policy documents</b><span>Covers: responsible, governable AI</span></li>
+      <li><span>Stage 5</span><b>Neural network</b><span>Covers: deep learning fundamentals</span></li>
+      <li><span>Stage 6</span><b>Experiments, web app, README</b><span>Covers: running experiments, analyzing performance</span></li>
+    </ol>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>How the parts connect</h2>
+    <p class="key"><span class="k1">Built</span><span class="k2">Next</span><span class="k3">Later</span></p>
+    <figure>
+      <div class="scroll">
+        <svg viewBox="0 0 1180 450" role="img" aria-label="Fraud Detective architecture. bank.py and plant_fraud.py write a synthetic bank database. Three detectors, an Isolation Forest, a neural network and an LLM agent with SQL and RAG tools, flag suspicious customers. A scoring step compares their flags with a hidden answer key that the detectors never see, giving precision, recall, false alarms and cost for the results table, the README and the resume.">
+          <defs>
+            <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mk" d="M0 0L10 5L0 10z"/></marker>
+            <marker id="am" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mkm" d="M0 0L10 5L0 10z"/></marker>
+            <marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mko" d="M0 0L10 5L0 10z"/></marker>
+          </defs>
+
+          <!-- column headings -->
+          <text class="h" x="20" y="18">Data</text>
+          <text class="h" x="370" y="18">Detectors</text>
+          <text class="h" x="700" y="18">Scoring</text>
+          <text class="h" x="960" y="18">Results</text>
+
+          <!-- the answer key goes over the detectors, straight to scoring -->
+          <path class="lo" d="M215 64V40H800V62" marker-end="url(#ao)"/>
+          <text class="o c" x="505" y="33">answer key: the detectors never see it</text>
+
+          <!-- data column -->
+          <rect class="box" x="20" y="64" width="120" height="54" rx="6"/>
+          <text class="t c" x="80" y="88">bank.py</text>
+          <text class="s c" x="80" y="106">normal month</text>
+
+          <rect class="next" x="150" y="64" width="130" height="54" rx="6"/>
+          <text class="t c" x="215" y="88">plant_fraud.py</text>
+          <text class="s c" x="215" y="106">hides fraud</text>
+
+          <path class="ln" d="M80 118V146" marker-end="url(#a)"/>
+          <text x="88" y="137">writes</text>
+          <path class="lo" d="M215 118V146" marker-end="url(#ao)"/>
+          <text x="223" y="137">adds fraud</text>
+
+          <path class="box" d="M20 160V300A130 12 0 0 0 280 300V160"/>
+          <ellipse class="box" cx="150" cy="160" rx="130" ry="12"/>
+          <text class="t c" x="150" y="196">bank.db</text>
+          <text class="c" x="150" y="220">customers</text>
+          <text class="c" x="150" y="240">transactions</text>
+          <text class="c" x="150" y="260">logins</text>
+          <text class="s c" x="150" y="284">+ network logs (optional)</text>
+
+          <rect class="later" x="20" y="356" width="260" height="56" rx="6"/>
+          <text class="t c" x="150" y="380">Policy documents</text>
+          <text class="s c" x="150" y="399">rules and limits · Stage 4</text>
+
+          <!-- bank.db feeds the two classic models -->
+          <path class="lm" d="M280 200H325V93H368" marker-end="url(#am)"/>
+          <path class="lm" d="M325 169H368" marker-end="url(#am)"/>
+          <text x="331" y="140">reads</text>
+
+          <!-- detectors column -->
+          <rect class="later" x="370" y="64" width="260" height="58" rx="6"/>
+          <text class="t c" x="500" y="89">Isolation Forest</text>
+          <text class="s c" x="500" y="108">classic ML · Stage 2</text>
+
+          <rect class="later" x="370" y="140" width="260" height="58" rx="6"/>
+          <text class="t c" x="500" y="165">Neural network</text>
+          <text class="s c" x="500" y="184">deep learning · Stage 5</text>
+
+          <rect class="later" x="370" y="226" width="260" height="214" rx="6"/>
+          <text class="t c" x="500" y="250">LLM agent</text>
+          <text class="s c" x="500" y="268">Claude · Stage 3</text>
+
+          <rect class="later" x="385" y="278" width="100" height="32" rx="16"/>
+          <text class="c" x="435" y="298">SQL tool</text>
+          <rect class="later" x="385" y="368" width="100" height="32" rx="16"/>
+          <text class="c" x="435" y="388">RAG search</text>
+          <text class="s c" x="435" y="420">Stage 4</text>
+
+          <text class="c" x="555" y="298">think</text>
+          <text class="c" x="555" y="322">call a tool</text>
+          <text class="c" x="555" y="346">read the result</text>
+          <text class="c" x="555" y="370">repeat until sure</text>
+          <path class="lm" d="M618 366C632 366 632 294 618 294" marker-end="url(#am)"/>
+          <text class="s c" x="555" y="412">report + evidence</text>
+
+          <!-- the agent's tools reach back into the data -->
+          <path class="lm" d="M385 294H282" marker-end="url(#am)"/>
+          <text class="c" x="333" y="287">queries</text>
+          <path class="lm" d="M385 384H282" marker-end="url(#am)"/>
+          <text class="c" x="333" y="377">searches</text>
+
+          <!-- every detector's flags go to scoring -->
+          <path class="lm" d="M630 93H660V410M630 169H660M630 410H660"/>
+          <path class="lm" d="M660 275H698" marker-end="url(#am)"/>
+          <text x="664" y="268">flags</text>
+
+          <!-- scoring column -->
+          <rect class="next" x="700" y="64" width="200" height="54" rx="6"/>
+          <text class="t c" x="800" y="88">Answer key</text>
+          <text class="s c" x="800" y="106">which cases are fraud</text>
+          <path class="lo" d="M800 118V198" marker-end="url(#ao)"/>
+          <text x="808" y="162">the right answers</text>
+
+          <rect class="later" x="700" y="200" width="200" height="150" rx="6"/>
+          <text class="t c" x="800" y="226">score.py</text>
+          <text class="s c" x="800" y="244">Stage 2</text>
+          <text class="c" x="800" y="274">precision</text>
+          <text class="c" x="800" y="294">recall</text>
+          <text class="c" x="800" y="314">false alarms</text>
+          <text class="c" x="800" y="334">cost per case</text>
+
+          <path class="lm" d="M900 235H958" marker-end="url(#am)"/>
+          <text class="c" x="929" y="228">numbers</text>
+
+          <!-- results column -->
+          <rect class="later" x="960" y="200" width="200" height="58" rx="6"/>
+          <text class="t c" x="1060" y="225">Results table</text>
+          <text class="s c" x="1060" y="244">Stage 6</text>
+          <path class="lm" d="M1060 258V286" marker-end="url(#am)"/>
+
+          <rect class="later" x="960" y="288" width="200" height="58" rx="6"/>
+          <text class="t c" x="1060" y="313">README + web app</text>
+          <text class="s c" x="1060" y="332">Stage 6</text>
+          <path class="lm" d="M1060 346V374" marker-end="url(#am)"/>
+
+          <rect class="later" x="960" y="376" width="200" height="58" rx="6"/>
+          <text class="t c" x="1060" y="401">Resume line</text>
+          <text class="s c" x="1060" y="420">with real numbers</text>
+        </svg>
+      </div>
+      <figcaption>The answer key travels from plant_fraud.py straight to scoring, over the heads of the detectors. That is what keeps the scores honest: no detector can peek at the answers, so precision and recall measure real skill.</figcaption>
+    </figure>
+  </div>
+</section>
+
+</body>
+</html>

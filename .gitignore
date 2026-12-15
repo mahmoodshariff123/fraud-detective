@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Generated data: rebuilt by `python plant_fraud.py` and `python experiments.py`
+*.db
+answer_key.json
+experiments/banks/
+
+# Local tools and secrets
+.claude/
+.streamlit/secrets.toml
+.env
+
+# Private notes: interview practice and resume lines stay on this computer
+interview-notes.md

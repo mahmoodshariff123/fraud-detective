@@ -1,0 +1,7 @@
+level,seed,detector,precision,recall,innocents_accused,fooled_by,average_precision,cost_usd,errors
+hard,1,Isolation Forest,0.6,1.0,2,night_owl;traveller,1.0,0.0,
+hard,1,Autoencoder,0.0,0.0,5,new_device;new_device;new_device;night_owl;night_owl,0.1931216931216931,0.0,
+hard,2,Isolation Forest,0.6,1.0,2,big_payer;traveller,0.7555555555555555,0.0,
+hard,2,Autoencoder,0.0,0.0,5,big_payer;new_device;new_device;night_owl;night_owl,0.16278166278166278,0.0,
+hard,1,Isolation Forest + Claude agent,1.0,1.0,0,,,0.674,0.0
+hard,2,Isolation Forest + Claude agent,1.0,1.0,0,,,0.6707,0.0

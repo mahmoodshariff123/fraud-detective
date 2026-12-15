@@ -1,0 +1,41 @@
+level,seed,detector,precision,recall,innocents_accused,fooled_by,average_precision,cost_usd
+easy,1,Isolation Forest,0.6,1.0,2,traveller;traveller,0.7000000000000001,0.0
+easy,1,Autoencoder,0.6,1.0,2,traveller;traveller,0.6388888888888888,0.0
+easy,2,Isolation Forest,0.6,1.0,2,traveller;traveller,0.7000000000000001,0.0
+easy,2,Autoencoder,0.6,1.0,2,traveller;traveller,0.8666666666666667,0.0
+easy,3,Isolation Forest,0.6,1.0,2,traveller;traveller,0.7000000000000001,0.0
+easy,3,Autoencoder,0.6,1.0,2,traveller;traveller,1.0,0.0
+easy,4,Isolation Forest,0.6,1.0,2,traveller;traveller,0.7000000000000001,0.0
+easy,4,Autoencoder,0.6,1.0,2,traveller;traveller,0.4777777777777778,0.0
+easy,5,Isolation Forest,0.6,1.0,2,traveller;traveller,0.7000000000000001,0.0
+easy,5,Autoencoder,0.6,1.0,2,traveller;traveller,1.0,0.0
+easy,6,Isolation Forest,0.6,1.0,2,traveller;traveller,0.8666666666666667,0.0
+easy,6,Autoencoder,0.6,1.0,2,traveller;traveller,0.9166666666666666,0.0
+easy,7,Isolation Forest,0.6,1.0,2,traveller;traveller,0.7000000000000001,0.0
+easy,7,Autoencoder,0.6,1.0,2,traveller;traveller,0.7555555555555555,0.0
+easy,8,Isolation Forest,0.6,1.0,2,traveller;traveller,0.8666666666666667,0.0
+easy,8,Autoencoder,0.4,0.6666666666666666,3,normal customer;traveller;traveller,0.4070707070707071,0.0
+easy,9,Isolation Forest,0.6,1.0,2,traveller;traveller,0.8666666666666667,0.0
+easy,9,Autoencoder,0.6,1.0,2,traveller;traveller,0.5888888888888889,0.0
+easy,10,Isolation Forest,0.6,1.0,2,traveller;traveller,0.7555555555555555,0.0
+easy,10,Autoencoder,0.6,1.0,2,traveller;traveller,0.8666666666666667,0.0
+hard,1,Isolation Forest,0.6,1.0,2,night_owl;traveller,1.0,0.0
+hard,1,Autoencoder,0.0,0.0,5,new_device;new_device;new_device;night_owl;night_owl,0.1931216931216931,0.0
+hard,2,Isolation Forest,0.6,1.0,2,big_payer;traveller,0.7555555555555555,0.0
+hard,2,Autoencoder,0.0,0.0,5,big_payer;new_device;new_device;night_owl;night_owl,0.16278166278166278,0.0
+hard,3,Isolation Forest,0.6,1.0,2,big_payer;traveller,0.7555555555555555,0.0
+hard,3,Autoencoder,0.2,0.3333333333333333,4,big_payer;new_device;new_device;traveller,0.23164983164983166,0.0
+hard,4,Isolation Forest,0.6,1.0,2,big_payer;traveller,0.8055555555555555,0.0
+hard,4,Autoencoder,0.0,0.0,5,big_payer;new_device;new_device;night_owl;night_owl,0.18703703703703703,0.0
+hard,5,Isolation Forest,0.6,1.0,2,big_payer;traveller,1.0,0.0
+hard,5,Autoencoder,0.0,0.0,5,big_payer;big_payer;new_device;new_device;new_device,0.2222222222222222,0.0
+hard,6,Isolation Forest,0.6,1.0,2,night_owl;traveller,0.9166666666666666,0.0
+hard,6,Autoencoder,0.2,0.3333333333333333,4,big_payer;big_payer;new_device;new_device,0.5396825396825397,0.0
+hard,7,Isolation Forest,0.4,0.6666666666666666,3,big_payer;night_owl;traveller,0.7222222222222222,0.0
+hard,7,Autoencoder,0.0,0.0,5,big_payer;new_device;new_device;night_owl;night_owl,0.20664983164983164,0.0
+hard,8,Isolation Forest,0.6,1.0,2,big_payer;traveller,0.6388888888888888,0.0
+hard,8,Autoencoder,0.2,0.3333333333333333,4,big_payer;big_payer;new_device;new_device,0.27136752136752135,0.0
+hard,9,Isolation Forest,0.6,1.0,2,traveller;traveller,0.9166666666666666,0.0
+hard,9,Autoencoder,0.2,0.3333333333333333,4,big_payer;big_payer;new_device;new_device,0.3055555555555555,0.0
+hard,10,Isolation Forest,0.6,1.0,2,big_payer;traveller,0.9166666666666666,0.0
+hard,10,Autoencoder,0.0,0.0,5,big_payer;big_payer;new_device;night_owl;night_owl,0.17824074074074073,0.0
