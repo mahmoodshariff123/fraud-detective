@@ -1,3 +1,6 @@
+# CPU-only PyTorch: on Linux (GitHub tests, Streamlit Cloud) plain PyTorch also downloads
+# about 2 GB of GPU libraries this project never uses. Windows and Mac builds are CPU-only already.
+--extra-index-url https://download.pytorch.org/whl/cpu
 pandas==2.2.3
 scikit-learn==1.5.2
 torch==2.15.0

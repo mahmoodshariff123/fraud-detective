@@ -12,10 +12,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-          cache: pip
-      - name: Install (CPU-only PyTorch keeps the download small)
+      - name: Install with uv, the same installer Streamlit Cloud uses
         run: |
-          pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
-          pip install -r requirements.txt
+          pip install uv
+          uv pip install --system -r requirements.txt
+      - name: Check PyTorch is the small CPU build
+        run: python -c "import torch; print(torch.__version__); assert not torch.cuda.is_available()"
       - name: Run the offline tests (a fake Claude, so no API key and no cost)
         run: python -m unittest discover tests -v
